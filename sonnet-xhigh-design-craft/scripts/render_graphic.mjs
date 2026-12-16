@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 
 async function render(preset, url, output) {
   const browser = await chromium.launch();
-  const page = await browser.new_page();
+  const page = await browser.newPage();
   const sizes = {
     'ig-portrait': { width: 1080, height: 1350 },
     'ig-reel': { width: 1080, height: 1920 },
@@ -12,7 +12,11 @@ async function render(preset, url, output) {
   };
   
   await page.setViewportSize(sizes[preset] || { width: 1080, height: 1080 });
-  await page.goto(url);
+  let finalUrl = url;
+  if (!url.startsWith('http') && !url.startsWith('file://')) {
+    finalUrl = 'file://' + url;
+  }
+  await page.goto(finalUrl);
   await page.screenshot({ path: output });
   await browser.close();
 }

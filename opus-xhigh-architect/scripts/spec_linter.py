@@ -56,8 +56,10 @@ def lint(plan_path: Path, template_path: Path | None = None):
                 next_heading_pos = pos
         failure_body = failure_block[:next_heading_pos]
         bullet_count = len(re.findall(r"^\s*[-*]\s+", failure_body, flags=re.MULTILINE))
-        if bullet_count < 5:
-            messages.append(f"Failure Mode Matrix needs at least 5 entries (found {bullet_count})")
+        # Also count markdown table rows (failure modes expressed as a table)
+        table_rows = len(re.findall(r"^\s*\|[^|]+\|[^|]+\|", failure_body, flags=re.MULTILINE))
+        if bullet_count < 5 and table_rows < 5:
+            messages.append(f"Failure Mode Matrix needs at least 5 entries (found {bullet_count} bullets / {table_rows} table rows)")
 
     # Check Verification Contract has commands
     if "verification contract" in heading_texts:

@@ -36,13 +36,19 @@ def scan_file(path, findings):
 def scan_repo(root, out_json=False):
     findings = []
     root = pathlib.Path(root)
+    if root.is_file():
+        root_dir = root.parent
+    else:
+        root_dir = root
     for pattern in ('*.py','*.js','*.mjs','*.ts','*.tsx','*.jsx','*.sh','*.env'):
-        for p in root.rglob(pattern):
+        target_iter = [root] if root.is_file() else root_dir.rglob(pattern)
+        for p in target_iter:
             if any(part.startswith('.') for part in p.parts) or 'node_modules' in p.parts or '.venv' in p.parts:
                 continue
-            scan_file(p, findings)
+            if p.is_file():
+                scan_file(p, findings)
     # .env in .gitignore check
-    gitignore = root / '.gitignore'
+    gitignore = root_dir / '.gitignore'
     env_missing = True
     if gitignore.exists():
         gi = gitignore.read_text(errors='ignore')

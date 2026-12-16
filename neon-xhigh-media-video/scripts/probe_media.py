@@ -13,10 +13,9 @@ def probe(path):
         print('ffprobe not installed — run scripts/bootstrap.sh --media')
         sys.exit(1)
     cmd = [
-        ffprobe, '-v', 'error', '-select_streams', 'v:0',
-        '-show_entries', 'stream=width,height,r_frame_rate,codec_name,pix_fmt',
+        ffprobe, '-v', 'error',
+        '-show_entries', 'stream=width,height,r_frame_rate,codec_name,pix_fmt,codec_type,index',
         '-show_entries', 'format=duration',
-        '-show_entries', 'stream=codec_type,index',
         '-of', 'json', str(path),
     ]
     try:

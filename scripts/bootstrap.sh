@@ -7,7 +7,7 @@ PYTHON_DEPS=( 'python3' 'pip' )
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VENV_PATH="$PROJECT_ROOT/.venv"
-PYTHON="$VENV_PATH/bin/python3" if [ -f "$VENV_PATH/bin/python3" ]; then
+if [ -f "$VENV_PATH/bin/python3" ]; then
     PYTHON="$VENV_PATH/bin/python3"
 else
     PYTHON="python3"
@@ -18,7 +18,7 @@ install_python_media() {
         "$PYTHON" -m pip --quiet install "${MEDIA_DEPS[@]}"
     else
         python3 -m venv "$VENV_PATH"
-        "$PYTHON" /usr/local/bin/pip --quiet install "${MEDIA_DEPS[@]}"
+        "$PYTHON" -m pip --quiet install "${MEDIA_DEPS[@]}"
     fi
 }
 
