@@ -33,3 +33,21 @@ Never deliver an uninspected render:
 1. Run `ffprobe` on the output file to confirm non-zero duration, valid video + audio streams, exact target resolution, and `yuv420p`.
 2. Generate a **contact sheet** of evenly spaced frames (`ffmpeg -i output.mp4 -vf "fps=1/5,scale=360:-1,tile=4x3" qa_grid.png`) and inspect it for black frames, stretched aspect ratios, clipped captions, or out-of-sync overlays.
 3. Check audio levels with `volumedetect` / `ebur128` to confirm no clipping or silent tracks.
+
+## Preflight
+Run the following to ensure the environment is ready:
+`python3 scripts/check_setup.py`
+
+## Automated Pipeline Commands
+
+### 1. Probe Media
+`python3 scripts/probe_media.py <file>`
+
+### 2. Transcribe
+`python3 scripts/transcribe_captions.py <file>`
+
+### 3. Auto Edit
+`python3 scripts/auto_edit.py <input> <output>`
+
+### 4. QA Sheet
+`python3 scripts/make_qa_sheet.py <input> <output_png>`

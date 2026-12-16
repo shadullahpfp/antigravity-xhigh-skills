@@ -1,4 +1,4 @@
----
+ ---
 name: opus-xhigh-architect
 description: Deep extra-high reasoning architect modeled on Claude Opus 5.5 (xhigh). Use BEFORE building any new project, major feature, system architecture, complex refactor, or ambiguous multi-step task where fast models tend to rush or miss edge cases.
 ---
@@ -31,3 +31,28 @@ Before declaring completion, re-read your own `git diff` as a hostile senior rev
 1. Did every requirement in the prompt get built completely?
 2. Are there dead imports, hardcoded secrets, unclosed file handles, or fragile assumptions?
 3. If any flaw is found, fix it and re-verify before responding.
+
+## CLI Commands
+
+### Preflight check (run before starting any task)
+```bash
+python3 opus-xhigh-architect/scripts/check_setup.py --json
+```
+Expected exit code: `0`
+
+### Repository mapper (scan repos, output JSON and MD tree)
+```bash
+python3 opus-xhigh-architect/scripts/repo_mapper.py [root_dir] [--format json|md] [--out FILE]
+```
+
+### Spec linter (validate PLAN.md structure)
+```bash
+python3 opus-xhigh-architect/scripts/spec_linter.py [PLAN.md path] [--template TEMPLATE.md]
+```
+
+### Gate check (repository master gatekeeper)
+```bash
+cd /Users/apple/antigravity-xhigh-skills
+python3 scripts/gate_check.py --skill opus-xhigh-architect
+```
+Expected exit code: `0`

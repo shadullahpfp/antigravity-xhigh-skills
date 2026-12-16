@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "edl": [
+    {
+      "segment": 1,
+      "in": 0.0,
+      "out": 5.0,
+      "loudnorm": true,
+      "motion_overlay": {
+        "type": "remotion",
+        "overlay": "motion/hook.mjs",
+        "position": "top-left"
+      }
+    }
+  ],
+  "output": {
+    "resolution": "1080x1920",
+    "codec": "libx264",
+    "crf": 17,
+    "pix_fmt": "yuv420p",
+    "audio": "aac",
+    "bitrate": "192k",
+    "faststart": true
+  }
+}
