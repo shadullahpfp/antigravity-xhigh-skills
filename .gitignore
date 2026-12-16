@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+
+# Node
+node_modules/
+package-lock.json
+yarn.lock
+
+# Media
+tmp_qa/
+*.temp.*/tmp
+*.log.*
+
+# IDE
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Artifacts
+artifact-*.json
