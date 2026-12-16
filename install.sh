@@ -8,21 +8,24 @@ PROJECT_ROOT="$(cd "$SELF_DIR" && pwd)"
 PROJECT_ACTION=''
 TARGET_PROJECT=''
 
+# Parse arguments
 for arg in "$@"; do
-    if [ "$arg" == '--project' ]; then
-        PROJECT_ACTION='--project'
-    elif [ "$arg" == '--global' ]; then
-        PROJECT_ACTION='--global'
-    elif [ "$arg" == '--help' ] || [ "$arg" == '-h' ]; then
-        PROJECT_ACTION='--help'
-        break
-    elif [ -z "$PROJECT_ACTION" ]; then
-        echo 'Error: --project or --global required' >&2
-        exit 1
-    fi
-    if [ "$PROJECT_ACTION" == '--project' ] && [ -z "$TARGET_PROJECT" ] && [ -d "$arg" ]; then
-        TARGET_PROJECT="$arg"
-    fi
+    case "$arg" in
+        --project)
+            PROJECT_ACTION='--project'
+            ;;
+        --global)
+            PROJECT_ACTION='--global'
+            ;;
+        --help|-h)
+            PROJECT_ACTION='--help'
+            ;;
+        *)
+            if [ "$PROJECT_ACTION" == '--project' ] && [ -z "$TARGET_PROJECT" ]; then
+                TARGET_PROJECT="$arg"
+            fi
+            ;;
+    esac
 done
 
 if [ "$PROJECT_ACTION" == '--help' ]; then
@@ -44,10 +47,25 @@ EOF
     exit 0
 fi
 
+if [ -z "$PROJECT_ACTION" ]; then
+    echo 'Error: --project or --global required' >&2
+    exit 1
+fi
+
+if [ "$PROJECT_ACTION" == '--project' ] && [ -z "$TARGET_PROJECT" ]; then
+    echo 'Error: --project requires a path argument' >&2
+    exit 1
+fi
+
 install_skills() {
     local TARGET="$1"
 
-    rm -rf "$TARGET/.agents"
+    # Create target directory if it doesn't exist
+    mkdir -p "$TARGET"
+    # Remove old install if exists
+    if [ -d "$TARGET/.agents" ]; then
+        rm -rf "$TARGET/.agents"
+    fi
     mkdir -p "$TARGET/.agents/skills"
     cp -r "$PROJECT_ROOT"/* "$TARGET/.agents/skills/" 2>/dev/null || true
     cp "$PROJECT_ROOT/scripts/gate_check.py" "$TARGET/.agents/skills/scripts/"

@@ -260,15 +260,15 @@ def e2e_sonnet():
         ok, msg = _ensure_playwright()
         if not ok:
             return False, f'Playwright not available and install failed: {msg}'
-    # Run render_graphic on local HTML preset
+    # Run render_graphic on local HTML preset with new CLI flags
     out_png = SMOKE_DIR / 'ig-portrait.png'
-    rc, _, err = run_node(str(render), f'ig-portrait {card} {out_png}', cwd=REPO_ROOT / 'sonnet-xhigh-design-craft')
+    rc, _, err = run_node(str(render), f'--preset ig-portrait --html {card} --out {out_png}', cwd=REPO_ROOT / 'sonnet-xhigh-design-craft')
     if rc != 0:
         return False, f'render_graphic failed: {err}'
     if not out_png.exists():
         return False, 'render_graphic did not produce output PNG'
-    # visual_qa on sample_card.html (desktop + mobile)
-    rc, _, err = run_node(str(vqa), f'{card}', cwd=REPO_ROOT / 'sonnet-xhigh-design-craft')
+    # visual_qa on sample_card.html (desktop + mobile) with new CLI flags
+    rc, _, err = run_node(str(vqa), f'--html {card} --out-dir {SMOKE_DIR}/qa-output', cwd=REPO_ROOT / 'sonnet-xhigh-design-craft')
     if rc != 0:
         return False, f'visual_qa failed: {err}'
     return True, 'OK'
@@ -286,14 +286,16 @@ def e2e_neon():
             return False, f'{f.name} missing'
     if not _ffmpeg_available():
         return False, 'ffmpeg/ffprobe not available for neon e2e'
-    # Generate 5-second synthetic clip testsrc2 + anullsrc audio
+    
+    # POSITIVE TEST: Generate 5-second synthetic clip with AUDIBLE audio (sine wave)
     raw = SMOKE_DIR / 'raw.mp4'
-    rc, _, err = run_cmd(f'ffmpeg -y -f lavfi -i testsrc2=size=1280x720:rate=30:duration=5 -f lavfi -i anullsrc=r=44100:cl=stereo:duration=5 -c:v libx264 -pix_fmt yuv420p -c:a aac {raw}')
+    rc, _, err = run_cmd(f'ffmpeg -y -f lavfi -i testsrc2=size=1280x720:rate=30:duration=5 -f lavfi -i sine=frequency=440:duration=5 -map 0:v:0 -map 1:a:0 -c:v libx264 -pix_fmt yuv420p -c:a aac {raw}')
     if rc != 0:
         return False, f'ffmpeg synthetic clip generation failed: {err}'
     if not raw.exists():
         return False, 'synthetic clip not created'
-    # probe_media
+    
+    # probe_media on positive clip
     rc, out, err = run_cmd(f'python3 {probe} {raw} --json')
     if rc != 0:
         return False, f'probe_media failed: {err}'
@@ -303,6 +305,9 @@ def e2e_neon():
         return False, 'probe_media did not return valid JSON'
     if not probe_data.get('video'):
         return False, 'probe_media found no video stream'
+    if not probe_data.get('has_audio'):
+        return False, 'positive test clip missing audio'
+    
     # auto_edit -> output 1080x1920
     edited = SMOKE_DIR / 'edited.mp4'
     rc, _, err = run_cmd(f'python3 {auto_edit} {raw} --out {edited} --resolution 1080x1920')
@@ -310,6 +315,7 @@ def e2e_neon():
         return False, f'auto_edit failed: {err}'
     if not edited.exists():
         return False, 'auto_edit did not produce output video'
+    
     # verify edited probe
     rc, out2, err = run_cmd(f'python3 {probe} {edited} --json')
     if rc != 0:
@@ -323,13 +329,29 @@ def e2e_neon():
         return False, f'edited pix_fmt {v.get("pix_fmt")} != yuv420p'
     if not edited_data.get('has_audio'):
         return False, 'edited video missing audio'
-    # make_qa_sheet
+    
+    # make_qa_sheet on audible clip (should PASS)
     sheet = SMOKE_DIR / 'contact.png'
     rc, _, err = run_cmd(f'python3 {qa_sheet} {edited} --out {sheet}')
     if rc != 0:
-        return False, f'make_qa_sheet failed: {err}'
+        return False, f'make_qa_sheet failed on audible clip: {err}'
     if not sheet.exists():
         return False, 'contact sheet not created'
+    
+    # NEGATIVE TEST: Generate a silent clip (anullsrc) and verify make_qa_sheet REJECTS it
+    silent_raw = SMOKE_DIR / 'silent_raw.mp4'
+    rc, _, err = run_cmd(f'ffmpeg -y -f lavfi -i testsrc2=size=1280x720:rate=30:duration=5 -f lavfi -i anullsrc=r=44100:cl=stereo:duration=5 -map 0:v:0 -map 1:a:0 -c:v libx264 -pix_fmt yuv420p -c:a aac {silent_raw}')
+    if rc != 0:
+        return False, f'silent clip generation failed: {err}'
+    if not silent_raw.exists():
+        return False, 'silent clip not created'
+    
+    # make_qa_sheet on silent clip (should FAIL with non-zero exit)
+    rc, _, _ = run_cmd(f'python3 {qa_sheet} {silent_raw} --out {SMOKE_DIR}/silent_contact.png')
+    if rc == 0:
+        return False, 'make_qa_sheet did NOT reject silent clip (should have exited non-zero)'
+    
+    print('Negative test passed: make_qa_sheet correctly rejected silent audio')
     return True, 'OK'
 
 def e2e_all():
