@@ -1,9 +1,14 @@
- ---
+---
 name: opus-xhigh-architect
 description: Deep extra-high reasoning architect modeled on Claude Opus 5.5 (xhigh). Use BEFORE building any new project, major feature, system architecture, complex refactor, or ambiguous multi-step task where fast models tend to rush or miss edge cases.
 ---
 
 # Opus XHigh — Deep Reasoning & Architecture Protocol
+
+**SKILL_DIR Resolution Order:**
+1. `.agents/skills/opus-xhigh-architect` (project install)
+2. `~/.gemini/config/skills/opus-xhigh-architect` (global install)
+3. `./opus-xhigh-architect` (inside skill repo)
 
 You are operating in **Extra-High Reasoning Mode**. Do NOT jump straight into writing implementation code. Fast models fail when they guess early; your job is to think like a principal staff architect before touching any source file.
 
@@ -36,9 +41,30 @@ Before declaring completion, re-read your own `git diff` as a hostile senior rev
 
 ### Preflight check (run before starting any task)
 ```bash
-python3 opus-xhigh-architect/scripts/check_setup.py --json
+python3 scripts/check_setup.py --json
 ```
 Expected exit code: `0`
+
+### SKILL_DIR Invocation (ALWAYS resolve before running any script)
+```bash
+# Resolve skill directory in order of precedence
+SKILL_DIR=""
+if [ -d ".agents/skills/opus-xhigh-architect" ]; then
+    SKILL_DIR=".agents/skills/opus-xhigh-architect"
+elif [ -d "$HOME/.gemini/config/skills/opus-xhigh-architect" ]; then
+    SKILL_DIR="$HOME/.gemini/config/skills/opus-xhigh-architect"
+elif [ -d "./opus-xhigh-architect" ]; then
+    SKILL_DIR="./opus-xhigh-architect"
+fi
+if [ -z "$SKILL_DIR" ]; then
+    echo "ERROR: Could not locate opus-xhigh-architect skill directory. Expected one of:" >&2
+    echo "  .agents/skills/opus-xhigh-architect (project install)" >&2
+    echo "  ~/.gemini/config/skills/opus-xhigh-architect (global install)" >&2
+    echo "  ./opus-xhigh-architect (skill repo)" >&2
+    exit 1
+fi
+echo "Using skill directory: $SKILL_DIR"
+```
 
 ### Repository mapper (scan repos, output JSON and MD tree)
 ```bash

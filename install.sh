@@ -68,6 +68,8 @@ install_skills() {
     fi
     mkdir -p "$TARGET/.agents/skills"
     cp -r "$PROJECT_ROOT"/* "$TARGET/.agents/skills/" 2>/dev/null || true
+    # Ensure all scripts are executable
+    find "$TARGET/.agents/skills" -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} \;
     cp "$PROJECT_ROOT/scripts/gate_check.py" "$TARGET/.agents/skills/scripts/"
     cp "$PROJECT_ROOT/scripts/check_setup.py" "$TARGET/.agents/skills/scripts/"
     cp "$PROJECT_ROOT/scripts/bootstrap.sh" "$TARGET/.agents/skills/scripts/"
