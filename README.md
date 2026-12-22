@@ -1,203 +1,126 @@
-# antigravity-xhigh-skills
+# antigravity-xhigh-skills — v3 Production Studio Edition
 
-**Executable Agent Skills repository** — four specialized skill toolchains for architecture, engineering, design, and media/video pipelines. Built for Antigravity with zero paid APIs, 100% open-source local tooling.
+**Zero-paid-API, 100% open-source executable Agent Skills engine.** Designed so fast/free models (`auto:smart`) consistently ship frontier-grade work matching **Claude Opus 5.5, Gemini 4 Carbon, Claude Sonnet 5.5, and Gemini 4 Neon** across:
 
-## Quick Install
+1. **Production Code & Full-Stack Architecture** (`opus-xhigh-architect` + `carbon-xhigh-engineer`)
+2. **High-Craft Websites & UI/UX** (`sonnet-xhigh-design-craft` — Editorial Light, Monochrome, Swiss Obsidian Dark)
+3. **Agency-Grade Carousels, Covers & Thumbnails** (4:5 IG carousels, 9:16 safe-zone Reel covers, YouTube thumbnails, SVG diagrams)
+4. **Broadcast-Grade AI Video Editing & Motion Studio** (`neon-xhigh-media-video` — dead-air removal, anti-repetition Whisper captions, punch-in zooms, music ducking, `-14 LUFS`, Hyperframes-first / Remotion / `playwright-ffmpeg` motion rendering, strict 4×3 visual/audio QA)
+
+---
+
+## 1-Command Install
+
+### Install into any new project (recommended)
 
 ```bash
-# One-command project install
 git clone https://github.com/shadullahpfp/antigravity-xhigh-skills.git
 bash antigravity-xhigh-skills/install.sh --project /path/to/your-project
 ```
 
-This installs all 4 skills + helpers into `your-project/.agents/skills/`.
+What this sets up inside `your-project/.agents/skills/`:
+- All 4 skills (`opus-xhigh-architect`, `carbon-xhigh-engineer`, `sonnet-xhigh-design-craft`, `neon-xhigh-media-video`)
+- `scripts/` and `configs/`
+- `.xhigh_origin` pointer so fresh projects **automatically reuse** pre-installed Playwright & Python `.venv` without re-downloading Chromium or wheels per project
+- `XHIGH_ORCHESTRATOR.md` master routing sheet teaching `auto:smart` how to chain all 4 skills and enforce Proof-of-Artifact rules
 
-### Global Install (optional)
+### Global install (optional)
 
 ```bash
 bash antigravity-xhigh-skills/install.sh --global
-# Symlinks skills into ~/.gemini/config/skills for shared access
 ```
 
-## Environment Setup & Plugin/MCP Auto-Detect
+Symlinks all 4 skills into `~/.gemini/config/skills/` and writes `.xhigh_origin` + `XHIGH_ORCHESTRATOR.md`.
+
+---
+
+## Open-Source Stack & MCP Setup
+
+See [`configs/OPEN_SOURCE_STACK.md`](configs/OPEN_SOURCE_STACK.md) for the complete license & dependency map.
 
 ```bash
-# Run preflight check (JSON report)
-python3 scripts/check_setup.py --json
+# 1. Inspect your environment & get exact one-line install commands
+python3 scripts/check_setup.py --fix-hints
 
-# Install media deps (faster-whisper, auto-editor)
-bash scripts/bootstrap.sh --media
-
-# Install Playwright Chromium (design/video rendering)
+# 2. Install Playwright + Chromium once (shared across all projects via .xhigh_origin)
 bash scripts/bootstrap.sh --design
 
-# Copy recommended MCP config if none exists
+# 3. Install isolated Video Studio Python .venv (faster-whisper, auto-editor, scenedetect[opencv])
+bash scripts/bootstrap.sh --media
+
+# 4. Verify optional Hyperframes / Remotion motion engines (+ built-in playwright-ffmpeg fallback)
+bash scripts/bootstrap.sh --motion
+
+# 5. Safely merge open-source MCP servers (Playwright, Context7, Filesystem, Fetch, GitHub)
 bash scripts/bootstrap.sh --plugins
 ```
 
-The check detects:
-- Core binaries: `git`, `python3`, `node`, `npm`, `ffmpeg`, `ffprobe`
-- Optional: `playwright` (Chromium), `faster-whisper`, `auto-editor`, `gh`
-- Antigravity/Workspace MCP plugin configs
+To enable the GitHub MCP server, export `GITHUB_PERSONAL_ACCESS_TOKEN` in your shell profile — **zero secrets are ever hardcoded**.
 
-## Gatekeeper (Runs All Checks)
+---
+
+## Verify Everything (Real E2E Gatekeeper)
 
 ```bash
-# Phase 1 scaffold verification
-python3 scripts/gate_check.py --phase 1
-
-# Individual skill smoke test
-python3 scripts/gate_check.py --skill opus-xhigh-architect
-python3 scripts/gate_check.py --skill carbon-xhigh-engineer
-python3 scripts/gate_check.py --skill sonnet-xhigh-design-craft
-python3 scripts/gate_check.py --skill neon-xhigh-media-video
-
-# Full end-to-end smoke tests (creates /tmp/xhigh_smoke)
-python3 scripts/gate_check.py --all
+python3 scripts/gate_check.py --phase 1                        # Root engine, MCP pack, installer, syntax
+python3 scripts/gate_check.py --skill opus-xhigh-architect     # Single skill validation + --help + anti-stub
+python3 scripts/gate_check.py --all                            # Full E2E code, design, carousel, video, motion & portability suite
 ```
 
 ---
 
-## Skill Toolchains
+## The 4 Studio Toolchains
 
-### Opus XHigh Architect — Architecture & Specs
-**Path:** `opus-xhigh-architect/`
+| Skill | Mode | Key Executables | Proof Gate |
+|-------|------|-----------------|------------|
+| `opus-xhigh-architect` | Opus 5.5 Mode | `repo_mapper.py`, `spec_linter.py`, `task_router.py` | `spec_linter.py PLAN.md` exit `0` |
+| `carbon-xhigh-engineer` | Gemini 4 Carbon Mode | `security_audit.py`, `loop_gate.py`, `api_smoke.py` | `security_audit.py` + `loop_gate.py` exit `0` |
+| `sonnet-xhigh-design-craft` | Sonnet 5.5 Mode | `render_graphic.mjs`, `render_carousel.mjs`, `visual_qa.mjs` | PNG > 20KB, exact 2x px, 0 overflow, 0 broken images |
+| `neon-xhigh-media-video` | Gemini 4 Neon Mode | `probe_media.py`, `transcribe_captions.py`, `smart_cut_edl.py`, `auto_edit.py`, `motion_render.mjs`, `make_qa_sheet.py` | `yuv420p`, non-silent audio (`> -60 dB`), `<35%` black frames, 4×3 QA sheet > 20KB |
 
-```bash
-# Map any repository to JSON/MD architecture tree
-python3 scripts/repo_mapper.py [--format json|md] [--out FILE] [--max-depth N]
-
-# Validate PLAN.md spec (Goals, Architecture, ≥5 Failure Modes, Verification Contract)
-python3 scripts/spec_linter.py PLAN.md
-```
-
-**Template:** `templates/PLAN_TEMPLATE.md` — reusable xhigh architectural spec.
+### Non-Negotiable Anti-Cheat Rules Built into Every `SKILL.md`
+1. **Mandatory `SKILL_DIR` Resolution**: `.agents/skills/<name>` → `~/.gemini/config/skills/<name>` → `./<name>`. Skill scripts are never duplicated or stubbed into a user's project root.
+2. **Proof-of-Artifact Rule**: Agents may never report "done" without printing real terminal proof (`ls -lh`, PNG dimensions, `ffprobe` streams, `make_qa_sheet.py` exit `0`, or `loop_gate.py` exit `0`).
 
 ---
 
-### Carbon XHigh Engineer — Security & Loop Gates
-**Path:** `carbon-xhigh-engineer/`
+## Copy-Paste Prompts for `auto:smart`
 
-```bash
-# Static security audit (secrets, shell=True, raw SQL f-strings, eval/exec, .env in .gitignore)
-python3 scripts/security_audit.py [PATH] [--json]
+### 1. High-Grade Website
+> Use `opus-xhigh-architect` and `sonnet-xhigh-design-craft`. Create `PLAN.md` (lint with `spec_linter.py` until exit 0), then build a responsive Editorial Light landing page for **[YOUR PRODUCT]** using `design_tokens.css` (no purple-gradient clichés, inline SVG architecture diagram, crisp display/body hierarchy). Run `visual_qa.mjs --mode web --html index.html --out-dir qa-output` and loop-fix until exit 0 with zero console errors or mobile overflow. Print `ls -lh qa-output/*.png` and the final `[PASS]` summary.
 
-# Auto-detect stack (Python/Node/Go) and run lint + typecheck + build + tests
-python3 scripts/loop_gate.py [PROJECT_DIR] [--json]
-```
+### 2. Multi-Slide Carousel Pack (4:5 IG + Cover)
+> Use `sonnet-xhigh-design-craft`. Read `DESIGN_CRAFT_SYSTEM.md` and create a 7-slide Instagram 4:5 carousel (`deck.json`, **Swiss Obsidian Dark** theme) teaching **[YOUR TOPIC]**. Render at 2x PNG via `render_carousel.mjs --deck deck.json --out-dir exports/carousel --preset ig-portrait`, plus a 9:16 safe-zone Reel cover using `reel_cover_safezone.html` (`--preset ig-reel`). Validate every PNG is > 20KB with exact 2x dimensions, confirm `preview.html` was created, and run `visual_qa.mjs --mode graphic`.
 
-**Reference:** `references/SECURITY_CHECKLIST.md` — production hardening guide.
+### 3. Raw-Footage AI Video Editor
+> Use `neon-xhigh-media-video`. Edit `raw.mp4` into a broadcast-ready 9:16 Reel (`exports/reel_final.mp4`): run `probe_media.py`, transcribe offline captions with anti-repetition filtering via `transcribe_captions.py --aspect 9:16`, generate `edl.json` with dead-air silence cuts and alternating `1.0x`/`1.08x` punch-in zooms via `smart_cut_edl.py`, execute `auto_edit.py` (captions burned in, `-14 LUFS`, `yuv420p`, `crf 17`, `+faststart`, music ducking if `bed.mp3` exists), and verify with `make_qa_sheet.py`. Print exact `probe_media.py --json` and `[PASS]` QA output.
 
----
+### 4. Faceless Motion / Explainer Video
+> Use `sonnet-xhigh-design-craft` and `neon-xhigh-media-video`. Write a 5-scene `scenes.json` modeled on `faceless_scenes_sample.json` about **[YOUR TOPIC]**, alternating `swiss-dark` and `editorial-light` scenes. Render via `motion_render.mjs --scenes scenes.json --aspect 9:16 --out exports/explainer.mp4` (Hyperframes-first, auto-falling back cleanly to Remotion or built-in `playwright-ffmpeg`). Verify streams with `probe_media.py --json` and pass `make_qa_sheet.py`.
 
-### Sonnet XHigh Design Craft — Graphic Design QA
-**Path:** `sonnet-xhigh-design-craft/`
-
-```bash
-# Render HTML/CSS to 2x PNG via Playwright (presets: ig-portrait|ig-reel|yt-thumb|slide)
-node scripts/render_graphic.mjs <preset> <input.html> <output.png>
-
-# Visual QA: desktop (1440x900) + mobile (390x844) screenshots, console errors, overflow check
-node scripts/visual_qa.mjs <url-or-file.html>
-```
-
-**Templates:**
-- `templates/design_tokens.css` — WCAG contrast colors, safe-zone padding
-- `templates/sample_card.html` — editorial starter card
-
----
-
-### Neon XHigh Media Video — AI Video Pipeline
-**Path:** `neon-xhigh-media-video/`
-
-```bash
-# Probe media metadata (resolution, fps, codec, pix_fmt, duration, audio)
-python3 scripts/probe_media.py input.mp4 [--json]
-
-# Transcribe offline (faster-whisper) → word-level JSON + styled .ass safe-zone subs
-python3 scripts/transcribe_captions.py input.mp4 --out ./out
-
-# Auto-edit: EDL-driven cuts OR auto-trim silences + EBU R128 -14 LUFS loudnorm
-# Output: H.264 libx264 crf 17 yuv420p AAC 192k +faststart (1080x1920 or 1920x1080)
-python3 scripts/auto_edit.py input.mp4 --out output.mp4 [--edl edl.json] [--resolution 1080x1920]
-
-# 4x3 contact sheet PNG + volumedetect audio verification
-python3 scripts/make_qa_sheet.py input.mp4 [--out contact.png]
-```
-
-**Template:** `templates/edl_schema.json` — Edit Decision List with motion overlay hooks.
-
----
-
-## Slash-Command Workflows
-
-| Workflow | Command | Description |
-|----------|---------|-------------|
-| **Website (Next.js + AI)** | `/plan` → `/boost` | Scaffold site, add AI SDK + Vercel AI Gateway, deploy |
-| **Graphic Design** | `/plan` → `sonnet` skill | Spec brand system → render_card → visual_qa |
-| **AI Raw Video Editing** | `/plan` → `neon` skill | Raw footage → probe → transcribe → auto_edit → qa_sheet |
-| **Full-Stack SaaS** | `/plan` → `/boost` + `carbon` + `opus` | Auth (Clerk) + DB + API + security audit + loop_gate CI |
+### 5. Full-Stack App (Code + Security + CI Loop)
+> Use `opus-xhigh-architect` and `carbon-xhigh-engineer`. Map this repo (`repo_mapper.py`), write and lint `PLAN.md` (`spec_linter.py` exit 0), implement **[FEATURE]**, verify the running server with `api_smoke.py`, and loop `security_audit.py .` + `loop_gate.py .` until both exit `0` with zero HIGH/CRITICAL findings.
 
 ---
 
 ## Repository Structure
 
-```
+```text
 antigravity-xhigh-skills/
-├── scripts/
-│   ├── check_setup.py       # Environment & plugin doctor
-│   ├── bootstrap.sh         # Idempotent installer (--media, --design, --plugins)
-│   ├── gate_check.py        # Master verifier (--phase, --skill, --all)
-│   ├── auto_edit.py         # Neon: video pipeline
-│   ├── loop_gate.py         # Carbon: CI gate runner
-│   ├── make_qa_sheet.py     # Neon: contact sheet
-│   ├── probe_media.py       # Neon: ffprobe wrapper
-│   ├── security_audit.py    # Carbon: static scanner
-│   └── transcribe_captions.py # Neon: faster-whisper
 ├── configs/
-│   └── recommended-mcp.json # Standard MCP servers (Playwright, Fetch, FS, Git)
-├── install.sh               # Project/global installer
-├── .gitignore
-├── opus-xhigh-architect/
-│   ├── scripts/repo_mapper.py
-│   ├── scripts/spec_linter.py
-│   ├── templates/PLAN_TEMPLATE.md
-│   └── SKILL.md
-├── carbon-xhigh-engineer/
-│   ├── scripts/security_audit.py
-│   ├── scripts/loop_gate.py
-│   ├── references/SECURITY_CHECKLIST.md
-│   └── SKILL.md
-├── sonnet-xhigh-design-craft/
-│   ├── scripts/render_graphic.mjs
-│   ├── scripts/visual_qa.mjs
-│   ├── templates/design_tokens.css
-│   ├── templates/sample_card.html
-│   └── SKILL.md
-└── neon-xhigh-media-video/
-    ├── scripts/probe_media.py
-    ├── scripts/transcribe_captions.py
-    ├── scripts/auto_edit.py
-    ├── scripts/make_qa_sheet.py
-    ├── templates/edl_schema.json
-    └── SKILL.md
+│   ├── recommended-mcp.json          # Playwright, Context7, Filesystem, Fetch, GitHub MCP pack
+│   └── OPEN_SOURCE_STACK.md          # Complete zero-API open-source tool matrix
+├── scripts/
+│   ├── check_setup.py                # Environment, FFmpeg filter, Playwright, venv & MCP doctor
+│   ├── bootstrap.sh                  # Idempotent installer (--design, --media, --motion, --plugins, --all)
+│   └── gate_check.py                 # Strict validator & full E2E stress suite (--phase, --skill, --all)
+├── install.sh                        # Portable --project / --global installer + .xhigh_origin + router
+├── package.json                      # Local shared Playwright manifest
+├── opus-xhigh-architect/             # Deep planning, repo mapping, spec linter & task router
+├── carbon-xhigh-engineer/            # Security scanner, CI loop gate & HTTP API smoke verifier
+├── sonnet-xhigh-design-craft/        # Design tokens, 4 studio HTML templates, 2x graphic/carousel/QA tools
+└── neon-xhigh-media-video/           # Probe, Whisper captions, smart-cut EDL, auto-edit, motion & 4x3 QA
 ```
-
----
-
-## Zero Paid APIs
-
-Every script uses only:
-- Python stdlib / Node.js
-- FFmpeg / ffprobe
-- Playwright (Chromium)
-- faster-whisper (local CPU inference)
-- auto-editor
-- Standard linters: ruff, mypy, eslint, tsc, golangci-lint
-
-No cloud API keys required.
-
----
 
 ## License
 
