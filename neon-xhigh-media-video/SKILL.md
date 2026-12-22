@@ -35,6 +35,7 @@ fi
 python3 "$SKILL_DIR/scripts/probe_media.py" raw.mp4 --json
 
 # 2. Offline word-level captions + anti-repetition filter (optionally synced via --style-lock / --template)
+# Supports all 8 presets: editorial-grid, swiss-dark, bold-magazine, clean-saas, sky-editorial, cobalt-studio, emerald-creator, offwhite-electric
 python3 "$SKILL_DIR/scripts/transcribe_captions.py" raw.mp4 --out-dir build --aspect 9:16 --style-lock style_lock.json
 
 # 3. Dead-air silence analysis + alternating 1.0x <-> 1.08x punch-in zooms -> editable edl.json

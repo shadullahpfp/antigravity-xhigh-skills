@@ -240,7 +240,14 @@ def main() -> int:
     )
     parser.add_argument("--task", required=True, help="Natural-language task description.")
     parser.add_argument("--ref", default=None, help="Optional reference image, HTML, URL, dir, or style_lock.json to lock DNA first.")
-    parser.add_argument("--template", default=None, help="Optional preset kit: editorial-grid | swiss-dark | bold-magazine | clean-saas.")
+    parser.add_argument(
+        "--template",
+        default=None,
+        help=(
+            "Optional preset kit: editorial-grid | swiss-dark | bold-magazine | clean-saas | "
+            "sky-editorial | cobalt-studio | emerald-creator | offwhite-electric."
+        ),
+    )
     parser.add_argument("--json", action="store_true", help="Output JSON routing plan.")
     args = parser.parse_args()
 

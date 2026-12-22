@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Off-White Electric — Inner Content Slide Layout (1080x1350)</title>
+  <link rel="stylesheet" href="./design_tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 1080px; height: 1350px; overflow: hidden;
+      background: var(--content-bg); color: var(--ink-primary); font-family: var(--font-headline);
+    }
+    .canvas { width: 1080px; height: 1350px; display: flex; flex-direction: column; background: var(--content-bg); }
+    .top-bar { height: 16px; width: 100%; background: var(--hero-bg); }
+    .inner { flex: 1; padding: 52px 64px 52px; display: flex; flex-direction: column; justify-content: space-between; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 20px; border-bottom: 2.5px solid var(--border-strong);
+    }
+    .masthead-pill { padding: 9px 22px; border-radius: 10px; font-size: 26px; line-height: 1; }
+    .meta { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--ink-primary); letter-spacing: 0.1em; }
+    h1 {
+      margin: 24px 0 0; font-family: var(--font-headline); font-size: 62px; line-height: 1.08;
+      font-weight: 800; letter-spacing: var(--tracking-display);
+    }
+    .lead { margin: 14px 0 0; font-size: 26px; line-height: 1.44; color: var(--ink-muted); }
+    .grid-cards { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card {
+      background: #FFFFFF; border: 2px solid #111113; border-radius: 18px; padding: 26px 28px;
+    }
+    .card-dark {
+      background: #111113; color: #FFFFFF; border: 2px solid #111113; border-radius: 18px; padding: 26px 28px;
+    }
+    .c-tag { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: #1463FF; letter-spacing: 0.08em; }
+    .card-dark .c-tag { color: #FFFFFF; opacity: 0.82; }
+    .c-h { margin-top: 10px; font-size: 28px; font-weight: 800; line-height: 1.2; }
+    .c-p { margin-top: 10px; font-size: 20px; line-height: 1.42; color: var(--ink-muted); }
+    .card-dark .c-p { color: #D4D4D8; }
+    .floating-badge {
+      margin-top: 24px; padding: 24px 28px; background: #FFFFFF; border: 2px solid #111113; border-radius: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .fb-l { font-size: 24px; font-weight: 800; color: #111113; }
+    .fb-r { font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: #1463FF; }
+    footer {
+      border-top: 2px solid var(--border-strong); padding-top: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 17px; font-weight: 700;
+    }
+    .f-cta { padding: 8px 18px; border-radius: 8px; background: #1463FF; color: #FFFFFF; }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="top-bar"></div>
+    <div class="inner">
+      <header>
+        <span class="masthead-pill">ELECTRIC CRAFT</span>
+        <span class="meta">02 / 07 · SYSTEM RULES</span>
+      </header>
+      <main>
+        <h1>High contrast cards, <span class="accent-word">zero visual bloat.</span></h1>
+        <p class="lead">
+          Alternate crisp white cards with obsidian #111113 blocks to spotlight key metrics on every slide.
+        </p>
+        <section class="grid-cards">
+          <div class="card">
+            <div class="c-tag">RULE 01 · MASTHEAD</div>
+            <div class="c-h">Anton / Oswald Uppercase</div>
+            <div class="c-p">Condensed display impact at top edge keeps swipe rhythm consistent.</div>
+          </div>
+          <div class="card-dark">
+            <div class="c-tag">RULE 02 · CONTRAST BLOCK</div>
+            <div class="c-h">Obsidian Spotlight Card</div>
+            <div class="c-p">Anchors the bottom-half proof metric with 18.8:1 white contrast.</div>
+          </div>
+        </section>
+        <div class="floating-badge">
+          <span class="fb-l">Two-color headline emphasis works cleanly across slide 02-07</span>
+          <span class="fb-r">4.93:1 AA</span>
+        </div>
+      </main>
+      <footer>
+        <span>@ANTIGRAVITY.STUDIO</span>
+        <span class="f-cta">SLIDE 03 →</span>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

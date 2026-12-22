@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sky Editorial — Slide 01 Cover Layout (1080x1350)</title>
+  <link rel="stylesheet" href="./design_tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 1080px; height: 1350px; overflow: hidden;
+      background: var(--content-bg); color: var(--ink-primary); font-family: var(--font-headline);
+    }
+    .cover {
+      width: 1080px; height: 1350px; display: flex; flex-direction: column;
+      background: var(--content-bg);
+    }
+    .hero-band {
+      position: relative; background: var(--hero-bg); padding: 48px 64px 44px;
+      display: flex; flex-direction: column; gap: 28px;
+      border-bottom: 3px solid var(--border-strong);
+    }
+    .hero-top {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .chip-white {
+      display: inline-flex; align-items: center; gap: 10px; padding: 9px 18px;
+      background: #FFFFFF; color: #111113; border: 1.5px solid #111113; border-radius: 999px;
+      font-family: var(--font-mono); font-size: 16px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    }
+    .chip-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--masthead-pill-bg); }
+    .slide-pill {
+      padding: 9px 18px; border-radius: 10px; background: var(--masthead-pill-bg); color: var(--masthead-pill-ink);
+      font-family: var(--font-mono); font-size: 16px; font-weight: 700; letter-spacing: 0.1em;
+    }
+    .masthead-wrap {
+      background: var(--masthead-pill-bg); padding: 20px 28px; border-radius: 16px;
+      border: 2px solid #111113; box-shadow: 0 10px 24px rgba(17, 17, 19, 0.16);
+    }
+    .masthead-text {
+      margin: 0; font-family: var(--font-masthead); font-size: 104px; line-height: 0.92;
+      letter-spacing: 0.02em; text-transform: uppercase; color: var(--masthead-pill-ink);
+      text-align: center;
+    }
+    .stage-grid {
+      display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; align-items: stretch;
+    }
+    .diagram-card {
+      background: #FFFFFF; border: 2px solid #111113; border-radius: 18px; padding: 22px 24px;
+      box-shadow: 0 14px 32px rgba(17, 17, 19, 0.12);
+    }
+    .card-kicker {
+      font-family: var(--font-mono); font-size: 14px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--headline-accent); margin-bottom: 12px;
+    }
+    .badge-col {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .floating-badge {
+      padding: 18px 20px; border: 1.5px solid #111113; border-radius: 16px; background: #FFFFFF;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .fb-icon {
+      width: 44px; height: 44px; border-radius: 12px; background: var(--masthead-pill-bg); color: #FFFFFF;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      font-family: var(--font-mono); font-size: 18px; font-weight: 800;
+    }
+    .fb-val { font-size: 24px; font-weight: 800; line-height: 1.1; color: #111113; }
+    .fb-lbl { font-family: var(--font-mono); font-size: 13px; color: #4B4B52; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .hook-zone {
+      flex: 1; padding: 44px 64px 44px; display: flex; flex-direction: column; justify-content: space-between;
+      background-image:
+        linear-gradient(to right, rgba(215, 226, 238, 0.55) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(215, 226, 238, 0.55) 1px, transparent 1px);
+      background-size: 72px 72px;
+    }
+    .mini-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    }
+    .mini-pill {
+      padding: 16px 20px; background: #FFFFFF; border: 1.5px solid var(--border-strong); border-radius: 14px;
+    }
+    .mp-k { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--headline-accent); letter-spacing: 0.08em; }
+    .mp-v { margin-top: 4px; font-size: 20px; font-weight: 800; color: var(--ink-primary); }
+    h1.hook {
+      margin: 0; font-family: var(--font-headline); font-size: 74px; line-height: 1.04;
+      font-weight: 800; letter-spacing: var(--tracking-display); color: var(--ink-primary);
+    }
+    .sub {
+      margin: 18px 0 0; font-size: 28px; line-height: 1.42; color: var(--ink-muted); max-width: 880px;
+    }
+    footer {
+      border-top: 1.5px solid var(--border-strong); padding-top: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 17px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .cta-pill {
+      padding: 10px 20px; border-radius: 10px; background: var(--masthead-pill-bg); color: var(--masthead-pill-ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <section class="hero-band">
+      <div class="hero-top">
+        <span class="chip-white"><span class="chip-dot"></span>CREATOR PLAYBOOK</span>
+        <span class="slide-pill">01 / 07</span>
+      </div>
+      <div class="masthead-wrap">
+        <div class="masthead-text">ZERO-API STUDIO</div>
+      </div>
+      <div class="stage-grid">
+        <div class="diagram-card">
+          <div class="card-kicker">PIPELINE ARCHITECTURE · NO PORTRAIT REQUIRED</div>
+          <svg viewBox="0 0 500 185" width="100%" height="185" role="img" aria-label="Automated editing flow diagram">
+            <rect x="6" y="24" width="144" height="136" rx="14" fill="#F7F9FC" stroke="#111113" stroke-width="2"/>
+            <text x="78" y="76" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#1565D8">RAW MP4</text>
+            <text x="78" y="112" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#4B4B52">Dead Air Scan</text>
+
+            <line x1="150" y1="92" x2="176" y2="92" stroke="#111113" stroke-width="2.5"/>
+            <polygon points="170,86 180,92 170,98" fill="#111113"/>
+
+            <rect x="182" y="24" width="144" height="136" rx="14" fill="#54A8E8" stroke="#111113" stroke-width="2"/>
+            <text x="254" y="76" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#111113">EDL + ASS</text>
+            <text x="254" y="112" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#111113">Whisper Dedupe</text>
+
+            <line x1="326" y1="92" x2="352" y2="92" stroke="#111113" stroke-width="2.5"/>
+            <polygon points="346,86 356,92 346,98" fill="#111113"/>
+
+            <rect x="358" y="24" width="136" height="136" rx="14" fill="#1565D8" stroke="#111113" stroke-width="2"/>
+            <text x="426" y="76" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#FFFFFF">FINAL CUT</text>
+            <text x="426" y="112" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#FFFFFF">-14 LUFS 9:16</text>
+          </svg>
+        </div>
+        <div class="badge-col">
+          <div class="floating-badge">
+            <div class="fb-icon">01</div>
+            <div><div class="fb-val">-14 LUFS</div><div class="fb-lbl">Broadcast Audio</div></div>
+          </div>
+          <div class="floating-badge">
+            <div class="fb-icon">02</div>
+            <div><div class="fb-val">2160×2700</div><div class="fb-lbl">2x Retina Export</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main class="hook-zone">
+      <div>
+        <h1 class="hook">Stop editing <span class="accent-word">reels manually.</span></h1>
+        <p class="sub">
+          Cut dead air, burn word-level anti-hallucination captions, and ship style-locked
+          carousel packs in one deterministic local run.
+        </p>
+      </div>
+      <div class="mini-strip">
+        <div class="mini-pill"><div class="mp-k">01 · AUDIO</div><div class="mp-v">-14 LUFS Master</div></div>
+        <div class="mini-pill"><div class="mp-k">02 · CAPTIONS</div><div class="mp-v">Whisper Dedupe</div></div>
+        <div class="mini-pill"><div class="mp-k">03 · SURFACE</div><div class="mp-v">Clean Inner Split</div></div>
+      </div>
+      <footer>
+        <span>@ANTIGRAVITY.STUDIO · SKY EDITORIAL</span>
+        <span class="cta-pill">SWIPE BREAKDOWN →</span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

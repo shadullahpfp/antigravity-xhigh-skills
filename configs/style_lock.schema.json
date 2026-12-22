@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://antigravity-xhigh-skills.local/configs/style_lock.schema.json",
-  "title": "Antigravity XHigh v3.1 Style Lock Schema",
-  "description": "Universal visual, typographic, layout, and video-sync DNA lock consumed by all 4 studio skills.",
+  "title": "Antigravity XHigh v3.2 Style Lock Schema",
+  "description": "Universal visual, typographic, smart-surface separation, layout, and video-sync DNA lock consumed by all 4 studio skills.",
   "type": "object",
   "required": [
     "version",
@@ -18,7 +18,7 @@
   "properties": {
     "version": {
       "type": "string",
-      "const": "3.1"
+      "enum": ["3.1", "3.2"]
     },
     "source_ref": {
       "type": "string",
@@ -37,12 +37,18 @@
       "required": ["bg", "surface", "ink", "muted", "accent", "accent_ink", "accent_text_safe", "border"],
       "properties": {
         "bg": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "content_bg": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "hero_bg": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "hero_ink": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "masthead_pill_bg": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "masthead_pill_ink": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "surface": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "ink": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "muted": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "accent": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "accent_ink": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "accent_text_safe": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "headline_accent": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
         "border": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
       }
     },
@@ -50,11 +56,13 @@
       "type": "object",
       "required": ["display", "body", "mono", "headline_tracking", "highlight_style"],
       "properties": {
+        "masthead": { "type": "string", "minLength": 1 },
+        "headline": { "type": "string", "minLength": 1 },
         "display": { "type": "string", "minLength": 1 },
         "body": { "type": "string", "minLength": 1 },
         "mono": { "type": "string", "minLength": 1 },
         "headline_tracking": { "type": "string" },
-        "highlight_style": { "type": "string", "enum": ["pill", "underline", "accent-text", "invert-band", "none"] },
+        "highlight_style": { "type": "string", "enum": ["pill", "underline", "accent-text", "two-color", "invert-band", "none"] },
         "font_links": {
           "type": "array",
           "items": { "type": "string" }
@@ -69,7 +77,8 @@
         "border_radius": { "type": "string" },
         "header_bar": { "type": "boolean" },
         "footer_bar": { "type": "boolean" },
-        "safe_margin_pct": { "type": "number", "minimum": 2, "maximum": 20 }
+        "safe_margin_pct": { "type": "number", "minimum": 2, "maximum": 20 },
+        "slide_style": { "type": "string", "enum": ["standard", "creator-editorial"] }
       }
     },
     "video_sync": {

@@ -30,7 +30,8 @@ Options:
   --preset <name>       Canvas preset: ${Object.keys(PRESETS).join(' | ')} (default: ig-portrait)
   --scale <1|2|3>       Device scale factor (default: 2)
   --ref <path|url>      Universal reference (image, HTML, CSS, URL, dir, or style_lock.json)
-  --template <preset>   Preset kit name: editorial-grid | swiss-dark | bold-magazine | clean-saas
+  --template <preset>   Preset kit: editorial-grid | swiss-dark | bold-magazine | clean-saas |
+                        sky-editorial | cobalt-studio | emerald-creator | offwhite-electric
   --wait-fonts          Wait explicitly for document.fonts.ready (timeout-safe offline)
   --min-bytes <n>       Minimum PNG byte size threshold (default: 20480)
   --help, -h            Show this help and exit

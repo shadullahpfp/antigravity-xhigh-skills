@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cobalt Studio — Inner Content Slide Layout (1080x1350)</title>
+  <link rel="stylesheet" href="./design_tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 1080px; height: 1350px; overflow: hidden;
+      background: var(--content-bg); color: var(--ink-primary); font-family: var(--font-headline);
+    }
+    .canvas { width: 1080px; height: 1350px; display: flex; flex-direction: column; background: var(--content-bg); }
+    .top-bar { height: 18px; width: 100%; background: var(--hero-bg); border-bottom: 2px solid var(--border-strong); }
+    .inner { flex: 1; padding: 52px 68px 54px; display: flex; flex-direction: column; justify-content: space-between; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 22px; border-bottom: 2px solid var(--border-strong);
+    }
+    .masthead-pill { padding: 9px 22px; border-radius: 10px; font-size: 26px; line-height: 1; }
+    .meta { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--ink-muted); letter-spacing: 0.1em; }
+    h1 {
+      margin: 26px 0 0; font-family: var(--font-headline); font-size: 62px; line-height: 1.08;
+      font-weight: 800; letter-spacing: var(--tracking-display);
+    }
+    .lead { margin: 16px 0 0; font-size: 26px; line-height: 1.45; color: var(--ink-muted); }
+    .cards-grid { margin-top: 32px; display: grid; gap: 18px; }
+    .step-card {
+      background: #FFFFFF; border: 2px solid var(--border-strong); border-radius: 18px;
+      padding: 24px 28px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+      box-shadow: 0 8px 20px rgba(17, 17, 19, 0.05);
+    }
+    .step-left { display: flex; align-items: center; gap: 20px; }
+    .step-num {
+      padding: 12px 18px; border-radius: 12px; background: var(--hero-bg); color: #FFFFFF;
+      font-family: var(--font-mono); font-size: 22px; font-weight: 800; flex-shrink: 0;
+    }
+    .step-title { font-size: 28px; font-weight: 800; color: var(--ink-primary); }
+    .step-desc { margin-top: 6px; font-size: 21px; color: var(--ink-muted); line-height: 1.38; }
+    .step-badge {
+      padding: 8px 16px; border-radius: 999px; background: var(--content-bg); border: 1.5px solid var(--border-strong);
+      font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--headline-accent); flex-shrink: 0;
+    }
+    footer {
+      border-top: 2px solid var(--border-strong); padding-top: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 17px; font-weight: 700;
+    }
+    .f-cta { padding: 8px 18px; border-radius: 8px; background: var(--hero-bg); color: #FFFFFF; }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="top-bar"></div>
+    <div class="inner">
+      <header>
+        <span class="masthead-pill">COBALT STUDIO</span>
+        <span class="meta">02 / 07 · CONTENT SLIDE</span>
+      </header>
+      <main>
+        <h1>Warm cream slides keep <span class="accent-word">specs razor sharp.</span></h1>
+        <p class="lead">
+          Dense roadmaps and benchmarks live on warm #F6F4EE canvas while cobalt accents guide the eye cleanly.
+        </p>
+        <section class="cards-grid">
+          <div class="step-card">
+            <div class="step-left">
+              <div class="step-num">01</div>
+              <div>
+                <div class="step-title">Surface Separation Lock</div>
+                <div class="step-desc">Saturated cobalt stays in hero bands &amp; badges only.</div>
+              </div>
+            </div>
+            <span class="step-badge">AUTO SPLIT</span>
+          </div>
+          <div class="step-card">
+            <div class="step-left">
+              <div class="step-num">02</div>
+              <div>
+                <div class="step-title">SVG Bounding Box Gate</div>
+                <div class="step-desc">Catches label overflow and sibling overlap before export.</div>
+              </div>
+            </div>
+            <span class="step-badge">0px CLIP</span>
+          </div>
+          <div class="step-card">
+            <div class="step-left">
+              <div class="step-num">03</div>
+              <div>
+                <div class="step-title">WCAG Contrast Floor</div>
+                <div class="step-desc">#0E46C7 accent hits 7.02:1 directly on warm cream.</div>
+              </div>
+            </div>
+            <span class="step-badge">7.02:1 AA</span>
+          </div>
+        </section>
+      </main>
+      <footer>
+        <span>@ANTIGRAVITY.STUDIO</span>
+        <span class="f-cta">SLIDE 03 →</span>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

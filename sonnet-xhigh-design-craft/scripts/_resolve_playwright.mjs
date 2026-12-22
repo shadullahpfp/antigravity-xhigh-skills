@@ -132,8 +132,19 @@ export function buildStyleLockCss(lock) {
   const t = lock.typography || {};
   const l = lock.layout || {};
   const elevated = lock.theme_mode === 'dark' ? (p.surface || '#141418') : '#FFFFFF';
+  const contentBg = p.content_bg || p.bg || '#FAF9F6';
+  const heroBg = p.hero_bg || p.accent || '#F4C430';
+  const heroInk = p.hero_ink || p.accent_ink || '#111113';
+  const mastheadBg = p.masthead_pill_bg || heroBg;
+  const mastheadInk = p.masthead_pill_ink || '#FFFFFF';
+  const headlineAccent = p.headline_accent || p.accent_text_safe || p.ink || '#111113';
   return `:root {
-  --bg-canvas: ${p.bg || '#FAF9F6'} !important;
+  --bg-canvas: ${contentBg} !important;
+  --content-bg: ${contentBg} !important;
+  --hero-bg: ${heroBg} !important;
+  --hero-ink: ${heroInk} !important;
+  --masthead-pill-bg: ${mastheadBg} !important;
+  --masthead-pill-ink: ${mastheadInk} !important;
   --bg-surface: ${p.surface || '#F2F0EA'} !important;
   --bg-elevated: ${elevated} !important;
   --ink-primary: ${p.ink || '#111113'} !important;
@@ -142,8 +153,11 @@ export function buildStyleLockCss(lock) {
   --accent-pill-bg: ${p.accent || '#F4C430'} !important;
   --accent-ink: ${p.accent_ink || '#111113'} !important;
   --accent-text-safe: ${p.accent_text_safe || p.ink || '#111113'} !important;
+  --headline-accent: ${headlineAccent} !important;
   --border-hairline: ${p.border || '#DEDBD2'} !important;
   --border-strong: ${p.ink || '#111113'} !important;
+  --font-masthead: ${t.masthead || "'Anton', 'Oswald', 'DIN Condensed', 'Impact', sans-serif"} !important;
+  --font-headline: ${t.headline || t.body || "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif"} !important;
   --font-display: ${t.display || 'Georgia, serif'} !important;
   --font-sans: ${t.body || '-apple-system, BlinkMacSystemFont, sans-serif'} !important;
   --font-mono: ${t.mono || 'monospace'} !important;

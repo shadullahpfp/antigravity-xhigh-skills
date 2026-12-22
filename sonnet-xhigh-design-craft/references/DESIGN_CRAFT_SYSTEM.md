@@ -39,6 +39,13 @@ NEVER ship:
 - **Single Crisp Accent:** `#E5FF47` (acid chartreuse with `#0A0A0C` ink) OR `#FF5C1A` (signal ember)
 - **Typography:** Display `Space Grotesk` / `Syne` / `Helvetica Neue` · Mono `JetBrains Mono`
 
+### 4. Creator Signature Themes Pack (v3.2 — Cover Impact + Clean Readable Inner Surfaces)
+All 4 presets define `--font-masthead` (`'Anton', 'Oswald', sans-serif`), `--font-headline` (`'Plus Jakarta Sans', 'Inter', sans-serif` with `<span class="accent-word">` two-color emphasis), `--font-mono` (`'JetBrains Mono', monospace`), `.floating-badge` elevated cards, a **Slide 01 Cover Layout** (`carousel_slide.html`), and a clean **Inner Content Slide Layout** (`carousel_inner_slide.html`) — keeping saturated brand hero bands out of dense tables/body copy:
+- **`sky-editorial`**: Hero band `#54A8E8` + `#1565D8` masthead plate, crisp `#F7F9FC` / `#FFFFFF` content surface, `#111113` ink, `#1565D8` two-color emphasis
+- **`cobalt-studio`**: Hero band `#0E46C7` + white masthead, warm cream `#F6F4EE` / `#FFFFFF` content surface, `#111113` ink, `#0E46C7` two-color emphasis
+- **`emerald-creator`**: Hero band `#159A7D` + white masthead, crisp `#F5F8F7` / `#FFFFFF` content surface, `#111113` ink, `#0D7A63` two-color emphasis
+- **`offwhite-electric`**: Studio off-white `#F2F1EC` canvas, Electric Blue `#1463FF` condensed masthead, `#FFFFFF` cards + `#111113` dark contrast blocks, `#1463FF` two-color emphasis
+
 ## Typography, Rhythm & Accessibility Rules
 1. **Scale Ratio:** Display-to-body ratio `>= 2.5x` (headlines `56px–96px` on web hero, `76px–112px` on 1080px slides).
 2. **Tight Display Tracking:** `-0.03em` to `-0.04em` on headlines; `1.0`–`1.08` line-height.

@@ -21,7 +21,8 @@ Options:
   --renderer <auto|hyperframes|remotion|playwright-ffmpeg>
                                                 Rendering backend (default: auto = Hyperframes-first fallback chain)
   --style-lock <style_lock.json>                Sync colors, typography & pacing from ref_lock.py output
-  --template <preset>                           Preset kit name: editorial-grid | swiss-dark | bold-magazine | clean-saas
+  --template <preset>                           Preset kit: editorial-grid | swiss-dark | bold-magazine | clean-saas |
+                                                sky-editorial | cobalt-studio | emerald-creator | offwhite-electric
   --fps <n>                                     Frame rate (default: 30)
   --audio <path>                                Optional audio/voiceover/music file to mux
   --crf <n>                                     x264 CRF quality (default: 17)
@@ -150,7 +151,11 @@ function buildMotionHtml(spec, width, height, styleLock = null) {
   }
   .accent-strip {
     position: absolute; left: 0; top: 0; bottom: 0; width: 16px;
-    background: var(--accent, #E5FF47);
+    background: var(--hero-bg, var(--accent, #E5FF47));
+  }
+  .hero-top-bar {
+    position: absolute; left: 0; right: 0; top: 0; height: 14px;
+    background: var(--hero-bg, var(--accent, #E5FF47));
   }
   .progress-track {
     position: relative; z-index: 5; width: 100%; height: 6px;
@@ -168,8 +173,20 @@ function buildMotionHtml(spec, width, height, styleLock = null) {
     font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
   }
   .kicker-pill {
-    display: inline-block; padding: 10px 18px;
-    background: var(--accent, #E5FF47); color: var(--accent-ink, #0A0A0C);
+    display: inline-block; padding: 10px 20px;
+    background: var(--masthead-bg, var(--accent, #E5FF47));
+    color: var(--masthead-ink, var(--accent-ink, #0A0A0C));
+    border-radius: var(--radius, 0px);
+  }
+  .masthead-label {
+    margin: 0 0 18px;
+    font-family: var(--font-masthead, 'Anton', 'Oswald', 'DIN Condensed', 'Impact', sans-serif);
+    font-size: ${width < height ? '56px' : '50px'};
+    line-height: 0.94; letter-spacing: 0.03em; text-transform: uppercase;
+    display: inline-block; padding: 10px 22px;
+    background: var(--masthead-bg, var(--accent, #E5FF47));
+    color: var(--masthead-ink, var(--accent-ink, #0A0A0C));
+    border-radius: 10px;
   }
   .center {
     position: relative; z-index: 5;
@@ -178,8 +195,11 @@ function buildMotionHtml(spec, width, height, styleLock = null) {
   .headline {
     margin: 0;
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: ${width < height ? '98px' : '92px'};
-    line-height: 1.0; letter-spacing: -0.035em; font-weight: 700;
+    font-size: ${width < height ? '94px' : '88px'};
+    line-height: 1.02; letter-spacing: -0.035em; font-weight: 800;
+  }
+  .headline .accent-word {
+    color: var(--headline-accent, var(--accent, #E5FF47));
   }
   .body-copy {
     margin: 34px 0 0;
@@ -191,6 +211,7 @@ function buildMotionHtml(spec, width, height, styleLock = null) {
     margin-top: 48px; padding: 30px 36px;
     background: var(--surface, #141418);
     border: 2px solid var(--border, #26262E);
+    border-radius: var(--radius, 0px);
     display: flex; align-items: center; justify-content: space-between; gap: 32px;
   }
   .stat-val {
@@ -213,12 +234,14 @@ function buildMotionHtml(spec, width, height, styleLock = null) {
 <body>
 <div id="stage">
   <div class="grid" id="grid"></div>
+  <div class="hero-top-bar" id="heroTopBar"></div>
   <div class="accent-strip" id="accentStrip"></div>
   <div class="top-row">
     <span class="kicker-pill" id="kicker">SCENE 01</span>
     <span id="counter">01 / 01</span>
   </div>
   <div class="center" id="content">
+    <div class="masthead-label" id="masthead" style="display:none;"></div>
     <h1 class="headline" id="headline"></h1>
     <p class="body-copy" id="body"></p>
     <div class="stat-card" id="statCard">
@@ -241,26 +264,78 @@ function buildMotionHtml(spec, width, height, styleLock = null) {
 <script>
   const SPEC = ${safeJson};
   const STYLE_LOCK = ${safeLock};
+  const MASTHEAD_STACK = "'Anton', 'Oswald', 'DIN Condensed', 'Impact', sans-serif";
+  const HEADLINE_STACK = "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
   const THEMES = {
-    'swiss-dark': { bg: '#0A0A0C', fg: '#F5F5F7', muted: '#A1A1AA', surface: '#141418', border: '#26262E', accent: '#E5FF47', accentInk: '#0A0A0C', statFg: '#E5FF47' },
-    'editorial-light': { bg: '#FAF9F6', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#DEDBD2', accent: '#F4C430', accentInk: '#111113', statFg: '#111113' },
-    'editorial-grid': { bg: '#FAF9F6', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#DEDBD2', accent: '#F4C430', accentInk: '#111113', statFg: '#8E6D08' },
-    'bold-magazine': { bg: '#FFFFFF', fg: '#0B0B0C', muted: '#3F3F46', surface: '#F4F4F5', border: '#111111', accent: '#E63900', accentInk: '#FFFFFF', statFg: '#C73000' },
-    'clean-saas': { bg: '#FFFFFF', fg: '#0F172A', muted: '#475569', surface: '#F4F5F7', border: '#CBD5E1', accent: '#1D4ED8', accentInk: '#FFFFFF', statFg: '#1D4ED8' },
-    'monochrome': { bg: '#0B0B0C', fg: '#FFFFFF', muted: '#D4D4D8', surface: '#16161A', border: '#3F3F46', accent: '#E63900', accentInk: '#FFFFFF', statFg: '#E63900' },
+    'swiss-dark': { bg: '#0A0A0C', heroBg: '#E5FF47', mastheadBg: '#E5FF47', mastheadInk: '#0A0A0C', fg: '#F5F5F7', muted: '#A1A1AA', surface: '#141418', border: '#26262E', accent: '#E5FF47', accentInk: '#0A0A0C', statFg: '#E5FF47', headlineAccent: '#E5FF47' },
+    'editorial-light': { bg: '#FAF9F6', heroBg: '#F4C430', mastheadBg: '#F4C430', mastheadInk: '#111113', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#DEDBD2', accent: '#F4C430', accentInk: '#111113', statFg: '#111113', headlineAccent: '#8E6D08' },
+    'editorial-grid': { bg: '#FAF9F6', heroBg: '#F4C430', mastheadBg: '#F4C430', mastheadInk: '#111113', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#DEDBD2', accent: '#F4C430', accentInk: '#111113', statFg: '#8E6D08', headlineAccent: '#8E6D08' },
+    'bold-magazine': { bg: '#FFFFFF', heroBg: '#0B0B0C', mastheadBg: '#C73000', mastheadInk: '#FFFFFF', fg: '#0B0B0C', muted: '#3F3F46', surface: '#F4F4F5', border: '#111111', accent: '#E63900', accentInk: '#FFFFFF', statFg: '#C73000', headlineAccent: '#C73000' },
+    'clean-saas': { bg: '#FFFFFF', heroBg: '#1D4ED8', mastheadBg: '#1D4ED8', mastheadInk: '#FFFFFF', fg: '#0F172A', muted: '#475569', surface: '#F4F5F7', border: '#CBD5E1', accent: '#1D4ED8', accentInk: '#FFFFFF', statFg: '#1D4ED8', headlineAccent: '#1D4ED8' },
+    'monochrome': { bg: '#0B0B0C', heroBg: '#E63900', mastheadBg: '#E63900', mastheadInk: '#FFFFFF', fg: '#FFFFFF', muted: '#D4D4D8', surface: '#16161A', border: '#3F3F46', accent: '#E63900', accentInk: '#FFFFFF', statFg: '#E63900', headlineAccent: '#E63900' },
+    'sky-editorial': { bg: '#F7F9FC', heroBg: '#54A8E8', mastheadBg: '#1565D8', mastheadInk: '#FFFFFF', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#D7E2EE', accent: '#54A8E8', accentInk: '#111113', statFg: '#1565D8', headlineAccent: '#1565D8', mastheadFont: MASTHEAD_STACK, displayFont: HEADLINE_STACK, bodyFont: HEADLINE_STACK, radius: '16px', creatorMode: true },
+    'cobalt-studio': { bg: '#F6F4EE', heroBg: '#0E46C7', mastheadBg: '#0E46C7', mastheadInk: '#FFFFFF', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#DCD8CE', accent: '#0E46C7', accentInk: '#FFFFFF', statFg: '#0E46C7', headlineAccent: '#0E46C7', mastheadFont: MASTHEAD_STACK, displayFont: HEADLINE_STACK, bodyFont: HEADLINE_STACK, radius: '16px', creatorMode: true },
+    'emerald-creator': { bg: '#F5F8F7', heroBg: '#159A7D', mastheadBg: '#0D7A63', mastheadInk: '#FFFFFF', fg: '#111113', muted: '#45504D', surface: '#FFFFFF', border: '#D4E2DE', accent: '#159A7D', accentInk: '#111113', statFg: '#0D7A63', headlineAccent: '#0D7A63', mastheadFont: MASTHEAD_STACK, displayFont: HEADLINE_STACK, bodyFont: HEADLINE_STACK, radius: '16px', creatorMode: true },
+    'offwhite-electric': { bg: '#F2F1EC', heroBg: '#1463FF', mastheadBg: '#1463FF', mastheadInk: '#FFFFFF', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#D8D6CF', accent: '#1463FF', accentInk: '#FFFFFF', statFg: '#1463FF', headlineAccent: '#1463FF', mastheadFont: MASTHEAD_STACK, displayFont: HEADLINE_STACK, bodyFont: HEADLINE_STACK, radius: '16px', creatorMode: true },
   };
   const LOCK_THEME = STYLE_LOCK && STYLE_LOCK.palette ? {
-    bg: STYLE_LOCK.palette.bg,
+    bg: STYLE_LOCK.palette.content_bg || STYLE_LOCK.palette.bg,
+    heroBg: STYLE_LOCK.palette.hero_bg || STYLE_LOCK.palette.accent,
+    mastheadBg: STYLE_LOCK.palette.masthead_pill_bg || STYLE_LOCK.palette.hero_bg || STYLE_LOCK.palette.accent,
+    mastheadInk: STYLE_LOCK.palette.masthead_pill_ink || STYLE_LOCK.palette.accent_ink,
     fg: STYLE_LOCK.palette.ink,
     muted: STYLE_LOCK.palette.muted,
     surface: STYLE_LOCK.palette.surface,
     border: STYLE_LOCK.palette.border,
     accent: STYLE_LOCK.palette.accent,
     accentInk: STYLE_LOCK.palette.accent_ink,
-    statFg: STYLE_LOCK.palette.accent_text_safe || STYLE_LOCK.palette.ink,
-    displayFont: (STYLE_LOCK.typography && STYLE_LOCK.typography.display) || null,
-    bodyFont: (STYLE_LOCK.typography && STYLE_LOCK.typography.body) || null,
+    statFg: STYLE_LOCK.palette.headline_accent || STYLE_LOCK.palette.accent_text_safe || STYLE_LOCK.palette.ink,
+    headlineAccent: STYLE_LOCK.palette.headline_accent || STYLE_LOCK.palette.accent_text_safe || STYLE_LOCK.palette.ink,
+    mastheadFont: (STYLE_LOCK.typography && STYLE_LOCK.typography.masthead) || MASTHEAD_STACK,
+    displayFont: (STYLE_LOCK.typography && (STYLE_LOCK.typography.headline || STYLE_LOCK.typography.display)) || null,
+    bodyFont: (STYLE_LOCK.typography && (STYLE_LOCK.typography.headline || STYLE_LOCK.typography.body)) || null,
+    radius: (STYLE_LOCK.layout && STYLE_LOCK.layout.border_radius) || '0px',
+    creatorMode: (STYLE_LOCK.layout && STYLE_LOCK.layout.slide_style === 'creator-editorial'),
   } : null;
+  function renderTwoColorHeadline(el, rawText, accentWord) {
+    el.textContent = '';
+    const txt = String(rawText || '');
+    if (txt.includes('[[') && txt.includes(']]')) {
+      const parts = txt.split(/(\[\[.+?\]\])/g);
+      for (const part of parts) {
+        if (part.startsWith('[[') && part.endsWith(']]')) {
+          const sp = document.createElement('span');
+          sp.className = 'accent-word';
+          sp.textContent = part.slice(2, -2);
+          el.appendChild(sp);
+        } else if (part) {
+          el.appendChild(document.createTextNode(part));
+        }
+      }
+      return;
+    }
+    if (accentWord && txt.includes(accentWord)) {
+      const idx = txt.indexOf(accentWord);
+      if (idx > 0) el.appendChild(document.createTextNode(txt.slice(0, idx)));
+      const sp = document.createElement('span');
+      sp.className = 'accent-word';
+      sp.textContent = accentWord;
+      el.appendChild(sp);
+      const tail = txt.slice(idx + accentWord.length);
+      if (tail) el.appendChild(document.createTextNode(tail));
+      return;
+    }
+    const words = txt.trim().split(/\s+/);
+    if (words.length >= 4) {
+      el.appendChild(document.createTextNode(words.slice(0, -2).join(' ') + ' '));
+      const sp = document.createElement('span');
+      sp.className = 'accent-word';
+      sp.textContent = words.slice(-2).join(' ');
+      el.appendChild(sp);
+      return;
+    }
+    el.textContent = txt;
+  }
   const scenes = SPEC.scenes || [];
   const totalDur = scenes.reduce((acc, s) => acc + Number(s.duration || 1.5), 0);
   const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
@@ -285,14 +360,29 @@ function buildMotionHtml(spec, width, height, styleLock = null) {
     const st = document.getElementById('stage');
     st.style.background = th.bg;
     st.style.color = th.fg;
+    if (th.mastheadFont) st.style.setProperty('--font-masthead', th.mastheadFont);
     if (th.displayFont) document.getElementById('headline').style.fontFamily = th.displayFont;
     if (th.bodyFont) document.getElementById('body').style.fontFamily = th.bodyFont;
+    st.style.setProperty('--hero-bg', sc.heroBg || th.heroBg || sc.accent || th.accent);
+    st.style.setProperty('--masthead-bg', sc.mastheadBg || th.mastheadBg || sc.accent || th.accent);
+    st.style.setProperty('--masthead-ink', sc.mastheadInk || th.mastheadInk || th.accentInk);
     st.style.setProperty('--accent', sc.accent || th.accent);
     st.style.setProperty('--accent-ink', th.accentInk);
     st.style.setProperty('--stat-fg', sc.statFg || th.statFg || sc.accent || th.accent);
+    st.style.setProperty('--headline-accent', sc.headlineAccent || th.headlineAccent || th.statFg || th.accent);
     st.style.setProperty('--muted', th.muted);
     st.style.setProperty('--surface', th.surface);
     st.style.setProperty('--border', th.border);
+    st.style.setProperty('--radius', th.radius || '0px');
+
+    const mhEl = document.getElementById('masthead');
+    const mastheadVal = sc.masthead || (th.creatorMode ? (sc.kicker || SPEC.brand || 'CREATOR STUDIO') : '');
+    if (mastheadVal && (sc.masthead || th.creatorMode)) {
+      mhEl.style.display = 'inline-block';
+      mhEl.textContent = mastheadVal;
+    } else {
+      mhEl.style.display = 'none';
+    }
 
     const enter = easeOut(localT / Math.min(0.45, dur * 0.45));
     const exit = localT > dur - 0.16 ? Math.max(0, (dur - localT) / 0.16) : 1;
@@ -308,7 +398,7 @@ function buildMotionHtml(spec, width, height, styleLock = null) {
 
     document.getElementById('kicker').textContent = sc.kicker || ('SCENE ' + String(activeIdx + 1).padStart(2, '0'));
     document.getElementById('counter').textContent = String(activeIdx + 1).padStart(2, '0') + ' / ' + String(scenes.length).padStart(2, '0');
-    document.getElementById('headline').textContent = sc.headline || sc.title || '';
+    renderTwoColorHeadline(document.getElementById('headline'), sc.headline || sc.title || '', sc.accentWord);
     document.getElementById('body').textContent = sc.body || '';
     document.getElementById('brand').textContent = SPEC.brand || 'ANTIGRAVITY V3 STUDIO';
     document.getElementById('timecode').textContent = t.toFixed(2) + 's / ' + totalDur.toFixed(2) + 's';

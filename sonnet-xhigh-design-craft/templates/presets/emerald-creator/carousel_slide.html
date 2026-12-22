@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Emerald Creator — Slide 01 Cover Layout (1080x1350)</title>
+  <link rel="stylesheet" href="./design_tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 1080px; height: 1350px; overflow: hidden;
+      background: var(--content-bg); color: var(--ink-primary); font-family: var(--font-headline);
+    }
+    .cover { width: 1080px; height: 1350px; display: flex; flex-direction: column; background: var(--content-bg); }
+    .hero-band {
+      background: var(--hero-bg); padding: 48px 64px 44px;
+      display: flex; flex-direction: column; gap: 26px; border-bottom: 3px solid var(--border-strong);
+    }
+    .hero-top {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .chip-dark {
+      padding: 9px 18px; border-radius: 999px; background: var(--masthead-pill-bg); color: #FFFFFF;
+      border: 1.5px solid #111113; font-family: var(--font-mono); font-size: 16px; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+    }
+    .chip-light {
+      padding: 9px 18px; border-radius: 10px; background: #FFFFFF; color: #0D7A63;
+      border: 1.5px solid #111113; font-family: var(--font-mono); font-size: 16px; font-weight: 800;
+    }
+    .masthead {
+      margin: 0; font-family: var(--font-masthead); font-size: 112px; line-height: 0.9;
+      letter-spacing: 0.02em; text-transform: uppercase; color: #FFFFFF;
+    }
+    .visual-stage {
+      display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; align-items: stretch;
+    }
+    .chart-card {
+      background: #FFFFFF; color: #111113; border: 2px solid #111113; border-radius: 18px; padding: 22px 24px;
+      box-shadow: 0 14px 32px rgba(10, 48, 39, 0.22);
+    }
+    .chart-lbl {
+      font-family: var(--font-mono); font-size: 14px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--headline-accent); margin-bottom: 10px;
+    }
+    .badge-col { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+    .floating-badge {
+      padding: 18px 20px; background: #FFFFFF; border: 1.5px solid #111113; border-radius: 16px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .fb-pill {
+      padding: 10px 12px; border-radius: 12px; background: var(--masthead-pill-bg); color: #FFFFFF;
+      font-family: var(--font-mono); font-size: 16px; font-weight: 800; flex-shrink: 0;
+    }
+    .fb-title { font-size: 22px; font-weight: 800; color: #111113; }
+    .fb-sub { font-family: var(--font-mono); font-size: 13px; color: #45504D; margin-top: 4px; text-transform: uppercase; }
+    .hook-zone {
+      flex: 1; padding: 44px 64px 44px; display: flex; flex-direction: column; justify-content: space-between;
+      background: var(--content-bg);
+    }
+    .mini-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .mini-pill { padding: 16px 20px; background: #FFFFFF; border: 1.5px solid var(--border-strong); border-radius: 14px; }
+    .mp-k { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--headline-accent); letter-spacing: 0.08em; }
+    .mp-v { margin-top: 4px; font-size: 20px; font-weight: 800; color: var(--ink-primary); }
+    h1.hook {
+      margin: 0; font-family: var(--font-headline); font-size: 74px; line-height: 1.04;
+      font-weight: 800; letter-spacing: var(--tracking-display); color: var(--ink-primary);
+    }
+    .sub { margin: 18px 0 0; font-size: 28px; line-height: 1.44; color: var(--ink-muted); max-width: 880px; }
+    footer {
+      border-top: 2px solid var(--border-strong); padding-top: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 17px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .cta { padding: 10px 20px; border-radius: 10px; background: var(--masthead-pill-bg); color: #FFFFFF; }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <section class="hero-band">
+      <div class="hero-top">
+        <span class="chip-dark">EMERALD CREATOR · EDITION</span>
+        <span class="chip-light">01 / 07</span>
+      </div>
+      <div class="masthead">GROWTH OPERATING SYSTEM</div>
+      <div class="visual-stage">
+        <div class="chart-card">
+          <div class="chart-lbl">WEEKLY OUTPUT VELOCITY · LOCAL ENGINE</div>
+          <svg viewBox="0 0 460 175" width="100%" height="175" role="img" aria-label="Growth velocity trajectory bar chart">
+            <rect x="16" y="106" width="84" height="52" rx="8" fill="#D4E2DE" stroke="#111113" stroke-width="2"/>
+            <text x="58" y="138" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#111113">W1 · 2x</text>
+
+            <rect x="128" y="78" width="84" height="80" rx="8" fill="#159A7D" stroke="#111113" stroke-width="2"/>
+            <text x="170" y="124" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#111113">W2 · 5x</text>
+
+            <rect x="240" y="48" width="84" height="110" rx="8" fill="#0D7A63" stroke="#111113" stroke-width="2"/>
+            <text x="282" y="108" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#FFFFFF">W3 · 9x</text>
+
+            <rect x="352" y="16" width="92" height="142" rx="8" fill="#111113" stroke="#111113" stroke-width="2"/>
+            <text x="398" y="92" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#FFFFFF">W4 · 14x</text>
+          </svg>
+        </div>
+        <div class="badge-col">
+          <div class="floating-badge">
+            <span class="fb-pill">0$</span>
+            <div><div class="fb-title">Zero Cloud Lock-In</div><div class="fb-sub">Open-Source Local Stack</div></div>
+          </div>
+          <div class="floating-badge">
+            <span class="fb-pill">AA</span>
+            <div><div class="fb-title">Clean #F5F8F7 Body</div><div class="fb-sub">4.94:1 Accent Safe</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main class="hook-zone">
+      <div>
+        <h1 class="hook">Turn one clip into <span class="accent-word">seven shipped assets.</span></h1>
+        <p class="sub">
+          Emerald editorial covers stop the feed; soft mint-white inner slides keep checklists,
+          benchmarks, and tables legible on any screen.
+        </p>
+      </div>
+      <div class="mini-strip">
+        <div class="mini-pill"><div class="mp-k">CAROUSEL</div><div class="mp-v">4:5 Grid Pack</div></div>
+        <div class="mini-pill"><div class="mp-k">VIDEO</div><div class="mp-v">9:16 + Thumbs</div></div>
+        <div class="mini-pill"><div class="mp-k">STRICT QA</div><div class="mp-v">0 SVG / WCAG Fail</div></div>
+      </div>
+      <footer>
+        <span>@ANTIGRAVITY.STUDIO · EMERALD CREATOR</span>
+        <span class="cta">OPEN PLAYBOOK →</span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

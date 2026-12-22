@@ -155,7 +155,17 @@ def load_style_lock_caption_cfg(style_lock_path: str | None, template: str | Non
         candidates = [
             pathlib.Path.cwd() / ".agents" / "skills" / "scripts" / "ref_lock.py",
             SKILL_DIR.parent / "scripts" / "ref_lock.py",
+            pathlib.Path.home() / ".gemini" / "config" / "skills" / "scripts" / "ref_lock.py",
         ]
+        for oc in (
+            pathlib.Path.cwd() / ".agents" / "skills" / ".xhigh_origin",
+            SKILL_DIR.parent / ".xhigh_origin",
+            pathlib.Path.home() / ".gemini" / "config" / "skills" / ".xhigh_origin",
+        ):
+            if oc.is_file():
+                raw = oc.read_text(encoding="utf-8").strip()
+                if raw:
+                    candidates.append(pathlib.Path(raw).expanduser().resolve() / "scripts" / "ref_lock.py")
         ref_lock_py = next((c for c in candidates if c.is_file()), None)
         if not ref_lock_py:
             raise RuntimeError("scripts/ref_lock.py not found to resolve --template")
@@ -167,10 +177,11 @@ def load_style_lock_caption_cfg(style_lock_path: str | None, template: str | Non
     vs = lock.get("video_sync", {}) or {}
     pal = lock.get("palette", {}) or {}
     return {
-        "font": str(vs.get("caption_font") or "Helvetica Neue"),
+        "font": str(vs.get("caption_font") or "Plus Jakarta Sans"),
         "primary_bgr": rgb_hex_to_ass_bgr(str(vs.get("caption_primary_hex") or "#FFFFFF"), "FFFFFF"),
         "highlight_bgr": rgb_hex_to_ass_bgr(str(vs.get("caption_highlight_hex") or pal.get("accent") or "#F4C430"), "30C4F4"),
         "source_ref": str(lock.get("source_ref") or ""),
+        "motion_theme": str(vs.get("motion_theme") or lock.get("theme_mode") or ""),
     }
 
 
@@ -268,7 +279,14 @@ def main() -> int:
         help="Active-word ASS BGR hex color (overrides style_lock.json; default: 30C4F4).",
     )
     parser.add_argument("--style-lock", default=None, help="Path to style_lock.json to sync caption font & highlight color.")
-    parser.add_argument("--template", default=None, help="Preset kit name: editorial-grid | swiss-dark | bold-magazine | clean-saas.")
+    parser.add_argument(
+        "--template",
+        default=None,
+        help=(
+            "Preset kit name: editorial-grid | swiss-dark | bold-magazine | clean-saas | "
+            "sky-editorial | cobalt-studio | emerald-creator | offwhite-electric."
+        ),
+    )
     args = parser.parse_args()
 
     if args.style_lock and args.template:
@@ -318,6 +336,8 @@ def main() -> int:
             {
                 "aspect": args.aspect,
                 "style_lock_ref": cap_style.get("source_ref") or None,
+                "caption_font": font_name,
+                "highlight_bgr": hl_bgr,
                 "raw_word_count": len(raw_words),
                 "clean_word_count": len(clean_words),
                 "hallucinations_removed": removed_count,

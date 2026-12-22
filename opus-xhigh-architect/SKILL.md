@@ -35,10 +35,11 @@ fi
 python3 "$SKILL_DIR/scripts/repo_mapper.py" . --format md --out /tmp/repo_map.md
 
 # 2. Route a user request (with optional --ref / --template prepending ref_lock.py automatically)
-python3 "$SKILL_DIR/scripts/task_router.py" --task "<describe the goal>" --template editorial-grid
+# Presets: editorial-grid | swiss-dark | bold-magazine | clean-saas | sky-editorial | cobalt-studio | emerald-creator | offwhite-electric
+python3 "$SKILL_DIR/scripts/task_router.py" --task "<describe the goal>" --template sky-editorial
 
 # 3. Lock universal style DNA when any reference image/HTML/URL/preset is provided
-python3 "$SKILL_DIR/../scripts/ref_lock.py" --template editorial-grid --out style_lock.json --emit-css design_tokens.css
+python3 "$SKILL_DIR/../scripts/ref_lock.py" --template sky-editorial --out style_lock.json --emit-css design_tokens.css
 
 # 4. Validate PLAN.md before writing implementation code
 python3 "$SKILL_DIR/scripts/spec_linter.py" PLAN.md

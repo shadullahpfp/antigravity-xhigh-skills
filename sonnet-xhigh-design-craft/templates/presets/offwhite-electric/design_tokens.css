@@ -1,0 +1,46 @@
+:root {
+  --bg-canvas: #F2F1EC;
+  --content-bg: #F2F1EC;
+  --hero-bg: #1463FF;
+  --hero-ink: #FFFFFF;
+  --masthead-pill-bg: #1463FF;
+  --masthead-pill-ink: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --ink-primary: #111113;
+  --ink-muted: #4B4B52;
+  --accent: #1463FF;
+  --accent-pill-bg: #1463FF;
+  --accent-ink: #FFFFFF;
+  --accent-text-safe: #0F52D6;
+  --headline-accent: #1463FF;
+  --border-hairline: #D8D6CF;
+  --border-strong: #111113;
+  --font-masthead: 'Anton', 'Oswald', 'DIN Condensed', 'Impact', sans-serif;
+  --font-headline: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  --tracking-display: -0.035em;
+  --radius-base: 16px;
+}
+
+.accent-word {
+  color: var(--headline-accent);
+}
+
+.masthead-pill {
+  background: var(--masthead-pill-bg);
+  color: var(--masthead-pill-ink);
+  font-family: var(--font-masthead);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.floating-badge {
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+  border: 1.5px solid var(--border-hairline);
+  border-radius: 16px;
+  box-shadow: 0 14px 32px rgba(17, 17, 19, 0.12), 0 2px 6px rgba(17, 17, 19, 0.06);
+}

@@ -46,7 +46,7 @@ Origin toolchain repository: \`$origin\`
    2. \`~/.gemini/config/skills/<skill-name>\` (global install)
    3. \`./<skill-name>\` (source repo)
    Never create, stub, or overwrite skill scripts inside a user's project root.
-2. **Reference-First Law (v3.1)**: Whenever the user provides a reference image, carousel, website, URL, repo, OR template name (\`editorial-grid\`, \`swiss-dark\`, \`bold-magazine\`, \`clean-saas\`), ALWAYS run \`scripts/ref_lock.py\` FIRST to emit \`style_lock.json\` + WCAG-safe \`design_tokens.css\`, visually inspect any image reference, and pass \`style_lock.json\` across EVERY carousel, website, thumbnail, Reel cover, caption file, and motion video.
+2. **Reference-First Law (v3.2)**: Whenever the user provides a reference image, carousel, website, URL, repo, OR template name (\`editorial-grid\`, \`swiss-dark\`, \`bold-magazine\`, \`clean-saas\`, \`sky-editorial\`, \`cobalt-studio\`, \`emerald-creator\`, \`offwhite-electric\`), ALWAYS run \`scripts/ref_lock.py\` FIRST to emit \`style_lock.json\` + WCAG-safe \`design_tokens.css\` (with Smart Hero/Content Surface Separation), visually inspect any image reference, and pass \`style_lock.json\` across EVERY carousel, website, thumbnail, Reel cover, caption file, and motion video.
 3. **Zero Paid APIs**: Only invoke the open-source CLIs shipped in these 4 skills (\`ffmpeg\`, \`ffprobe\`, \`playwright\`, \`faster-whisper\`, \`auto-editor\`, \`scenedetect\`, \`hyperframes\` / \`remotion\` / built-in \`playwright-ffmpeg\`, \`ruff\`, \`pytest\`, \`eslint\`).
 4. **Proof-of-Artifact Rule**: Never claim a task is done without real terminal proof (\`ls -lh\`, PNG dimensions > 20KB, \`ffprobe\` output, \`visual_qa.mjs\` exit 0, \`make_qa_sheet.py\` exit 0, or \`loop_gate.py\` exit 0).
 

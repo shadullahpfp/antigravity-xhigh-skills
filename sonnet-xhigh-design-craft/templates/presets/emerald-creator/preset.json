@@ -1,0 +1,46 @@
+{
+  "name": "emerald-creator",
+  "description": "Emerald Creator hero/accent band (#159A7D) paired with white Anton/Oswald masthead, crisp #F5F8F7/#FFFFFF content surface, #111113 ink, and #0D7A63 two-color headline emphasis.",
+  "theme_mode": "light",
+  "palette": {
+    "bg": "#F5F8F7",
+    "content_bg": "#F5F8F7",
+    "hero_bg": "#159A7D",
+    "hero_ink": "#FFFFFF",
+    "masthead_pill_bg": "#0D7A63",
+    "masthead_pill_ink": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "ink": "#111113",
+    "muted": "#45504D",
+    "accent": "#159A7D",
+    "accent_ink": "#111113",
+    "accent_text_safe": "#0D7A63",
+    "headline_accent": "#0D7A63",
+    "border": "#D4E2DE"
+  },
+  "typography": {
+    "masthead": "'Anton', 'Oswald', 'DIN Condensed', 'Impact', sans-serif",
+    "headline": "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+    "display": "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+    "body": "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+    "mono": "'JetBrains Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace",
+    "headline_tracking": "-0.035em",
+    "highlight_style": "two-color",
+    "font_links": []
+  },
+  "layout": {
+    "grid_overlay": true,
+    "border_radius": "16px",
+    "header_bar": true,
+    "footer_bar": true,
+    "safe_margin_pct": 6.5,
+    "slide_style": "creator-editorial"
+  },
+  "video_sync": {
+    "caption_font": "Plus Jakarta Sans",
+    "caption_primary_hex": "#FFFFFF",
+    "caption_highlight_hex": "#24C8A3",
+    "motion_theme": "emerald-creator",
+    "pacing_sec": 3.2
+  }
+}

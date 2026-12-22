@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cobalt Studio — Slide 01 Cover Layout (1080x1350)</title>
+  <link rel="stylesheet" href="./design_tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 1080px; height: 1350px; overflow: hidden;
+      background: var(--content-bg); color: var(--ink-primary); font-family: var(--font-headline);
+    }
+    .cover { width: 1080px; height: 1350px; display: flex; flex-direction: column; background: var(--content-bg); }
+    .hero-band {
+      background: var(--hero-bg); color: var(--hero-ink); padding: 48px 64px 44px;
+      display: flex; flex-direction: column; gap: 26px; border-bottom: 3px solid var(--border-strong);
+    }
+    .hero-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 17px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .issue-tag { color: #FFFFFF; }
+    .counter-chip {
+      padding: 8px 18px; border-radius: 10px; background: #FFFFFF; color: #0E46C7;
+      font-family: var(--font-mono); font-size: 17px; font-weight: 800;
+    }
+    .masthead {
+      margin: 0; font-family: var(--font-masthead); font-size: 112px; line-height: 0.9;
+      letter-spacing: 0.02em; text-transform: uppercase; color: #FFFFFF;
+    }
+    .visual-stage {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch;
+    }
+    .blueprint-card {
+      background: #FFFFFF; color: #111113; border: 2px solid #111113; border-radius: 18px; padding: 22px 24px;
+      box-shadow: 0 16px 34px rgba(8, 22, 66, 0.28);
+    }
+    .bc-label {
+      font-family: var(--font-mono); font-size: 14px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #0E46C7; margin-bottom: 12px;
+    }
+    .badge-stack { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .floating-badge {
+      padding: 18px 22px; background: #FFFFFF; color: #111113; border: 1.5px solid #111113; border-radius: 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 14px 28px rgba(8, 22, 66, 0.24);
+    }
+    .fb-title { font-size: 22px; font-weight: 800; color: #111113; }
+    .fb-sub { font-family: var(--font-mono); font-size: 13px; color: #4B4B52; margin-top: 4px; text-transform: uppercase; }
+    .fb-num {
+      padding: 8px 14px; border-radius: 10px; background: #0E46C7; color: #FFFFFF;
+      font-family: var(--font-mono); font-size: 16px; font-weight: 800;
+    }
+    .hook-zone {
+      flex: 1; padding: 44px 64px 44px; display: flex; flex-direction: column; justify-content: space-between;
+      background: var(--content-bg);
+    }
+    .mini-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .mini-pill { padding: 16px 20px; background: #FFFFFF; border: 1.5px solid var(--border-strong); border-radius: 14px; }
+    .mp-k { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--headline-accent); letter-spacing: 0.08em; }
+    .mp-v { margin-top: 4px; font-size: 20px; font-weight: 800; color: var(--ink-primary); }
+    h1.hook {
+      margin: 0; font-family: var(--font-headline); font-size: 74px; line-height: 1.04;
+      font-weight: 800; letter-spacing: var(--tracking-display); color: var(--ink-primary);
+    }
+    .sub { margin: 18px 0 0; font-size: 28px; line-height: 1.44; color: var(--ink-muted); max-width: 880px; }
+    footer {
+      border-top: 2px solid var(--border-strong); padding-top: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 17px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .cta { padding: 10px 20px; border-radius: 10px; background: #0E46C7; color: #FFFFFF; }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <section class="hero-band">
+      <div class="hero-top">
+        <span class="issue-tag">COBALT STUDIO · CREATOR SYSTEM</span>
+        <span class="counter-chip">01 / 07</span>
+      </div>
+      <div class="masthead">COBALT ARCHITECTURE</div>
+      <div class="visual-stage">
+        <div class="blueprint-card">
+          <div class="bc-label">SURFACE SEPARATION GRAPH</div>
+          <svg viewBox="0 0 420 180" width="100%" height="180" role="img" aria-label="Cobalt surface separation diagram">
+            <rect x="8" y="18" width="170" height="144" rx="14" fill="#0E46C7" stroke="#111113" stroke-width="2"/>
+            <text x="93" y="74" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#FFFFFF">HERO BAND</text>
+            <text x="93" y="108" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#FFFFFF">Cover Impact</text>
+
+            <line x1="178" y1="90" x2="230" y2="90" stroke="#111113" stroke-width="2.5"/>
+            <polygon points="222,83 234,90 222,97" fill="#111113"/>
+
+            <rect x="236" y="18" width="176" height="144" rx="14" fill="#F6F4EE" stroke="#111113" stroke-width="2"/>
+            <text x="324" y="74" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#0E46C7">CREAM BODY</text>
+            <text x="324" y="108" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#111113">Tables + Copy</text>
+          </svg>
+        </div>
+        <div class="badge-stack">
+          <div class="floating-badge">
+            <div><div class="fb-title">Hero Band Locked</div><div class="fb-sub">#0E46C7 Cobalt Cover</div></div>
+            <span class="fb-num">7.72:1</span>
+          </div>
+          <div class="floating-badge">
+            <div><div class="fb-title">Cream Content Body</div><div class="fb-sub">#F6F4EE Warm Surface</div></div>
+            <span class="fb-num">17.2:1</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main class="hook-zone">
+      <div>
+        <h1 class="hook">Ship agency decks <span class="accent-word">with zero clutter.</span></h1>
+        <p class="sub">
+          Bold cobalt covers grab attention in feeds; warm cream content cards keep dense
+          code specs and breakdowns calm to read.
+        </p>
+      </div>
+      <div class="mini-strip">
+        <div class="mini-pill"><div class="mp-k">COVER BAND</div><div class="mp-v">#0E46C7 Cobalt</div></div>
+        <div class="mini-pill"><div class="mp-k">BODY SURFACE</div><div class="mp-v">#F6F4EE Cream</div></div>
+        <div class="mini-pill"><div class="mp-k">WCAG SCORE</div><div class="mp-v">17.2:1 Contrast</div></div>
+      </div>
+      <footer>
+        <span>@ANTIGRAVITY.STUDIO · COBALT STUDIO</span>
+        <span class="cta">NEXT SLIDE →</span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

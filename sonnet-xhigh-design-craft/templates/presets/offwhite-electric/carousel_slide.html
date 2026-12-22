@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Off-White Electric — Slide 01 Cover Layout (1080x1350)</title>
+  <link rel="stylesheet" href="./design_tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 1080px; height: 1350px; overflow: hidden;
+      background: var(--bg-canvas); color: var(--ink-primary); font-family: var(--font-headline);
+    }
+    .cover {
+      width: 1080px; height: 1350px; padding: 48px 64px 48px;
+      display: flex; flex-direction: column; gap: 28px;
+      background: var(--bg-canvas);
+    }
+    .mid-stack {
+      flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 2.5px solid var(--border-strong); padding-bottom: 18px;
+    }
+    .dark-chip {
+      padding: 9px 18px; border-radius: 10px; background: #111113; color: #FFFFFF;
+      font-family: var(--font-mono); font-size: 16px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    }
+    .blue-chip {
+      padding: 9px 18px; border-radius: 10px; background: #1463FF; color: #FFFFFF;
+      font-family: var(--font-mono); font-size: 16px; font-weight: 800;
+    }
+    .masthead {
+      margin: 4px 0 0; font-family: var(--font-masthead); font-size: 138px; line-height: 0.88;
+      letter-spacing: 0.01em; text-transform: uppercase; color: #1463FF;
+    }
+    .stage-grid {
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; align-items: stretch;
+    }
+    .dark-block {
+      background: #111113; color: #FFFFFF; border-radius: 18px; padding: 26px 28px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 14px 32px rgba(17, 17, 19, 0.18);
+    }
+    .db-kicker { font-family: var(--font-mono); font-size: 14px; font-weight: 700; letter-spacing: 0.1em; color: #FFFFFF; opacity: 0.86; }
+    .db-num { font-family: var(--font-masthead); font-size: 84px; line-height: 0.95; color: #FFFFFF; margin-top: 10px; }
+    .db-sub { font-size: 21px; line-height: 1.38; color: #D4D4D8; margin-top: 10px; }
+    .badge-col { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+    .floating-badge {
+      padding: 20px 22px; background: #FFFFFF; border: 2px solid #111113; border-radius: 16px;
+    }
+    .fb-label { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: #1463FF; letter-spacing: 0.08em; }
+    .fb-val { margin-top: 6px; font-size: 26px; font-weight: 800; color: #111113; line-height: 1.15; }
+    .hook-card {
+      margin-top: 24px; background: #FFFFFF; border: 2px solid #111113; border-radius: 18px; padding: 30px 32px;
+      box-shadow: 0 10px 28px rgba(17, 17, 19, 0.06);
+    }
+    h1.hook {
+      margin: 0; font-family: var(--font-headline); font-size: 68px; line-height: 1.05;
+      font-weight: 800; letter-spacing: var(--tracking-display); color: #111113;
+    }
+    .sub { margin: 16px 0 0; font-size: 25px; line-height: 1.44; color: #4B4B52; }
+    footer {
+      border-top: 2px solid var(--border-strong); padding-top: 18px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 17px; font-weight: 700;
+    }
+    .f-cta { padding: 10px 20px; border-radius: 10px; background: #1463FF; color: #FFFFFF; }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <header>
+      <span class="dark-chip">STUDIO OFF-WHITE · 2026</span>
+      <span class="blue-chip">01 / 07</span>
+    </header>
+    <div class="mid-stack">
+      <div class="masthead">ELECTRIC CRAFT</div>
+      <div class="stage-grid">
+        <section class="dark-block">
+          <div class="db-kicker">PIPELINE RENDER SPEC</div>
+          <div>
+            <div class="db-num">0 EXCUSES</div>
+            <div class="db-sub">SVG bounds checked, WCAG 2.1 verified, and IHDR binary dimensions proven before exit 0.</div>
+          </div>
+        </section>
+        <div class="badge-col">
+          <div class="floating-badge">
+            <div class="fb-label">CARD SURFACE</div>
+            <div class="fb-val">#FFFFFF on #F2F1EC</div>
+          </div>
+          <div class="floating-badge">
+            <div class="fb-label">ELECTRIC ACCENT</div>
+            <div class="fb-val">#1463FF (4.93:1)</div>
+          </div>
+        </div>
+      </div>
+      <section class="hook-card">
+        <h1 class="hook">Pair studio off-white <span class="accent-word">with electric blue.</span></h1>
+        <p class="sub">
+          Zero muddy grays, sharp #111113 contrast blocks, and crisp floating cards ready for IG carousels and explainers.
+        </p>
+      </section>
+    </div>
+    <footer>
+      <span>@ANTIGRAVITY.STUDIO · OFFWHITE ELECTRIC</span>
+      <span class="f-cta">READ BREAKDOWN →</span>
+    </footer>
+  </div>
+</body>
+</html>

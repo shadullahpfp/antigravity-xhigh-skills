@@ -1039,6 +1039,229 @@ def run_phase3_smoke() -> bool:
 
     check("e2e.portability.fresh_project", t_portability)
 
+    # 10. v3.2 Creator Signature Themes Pack & Smart Surface Separation
+    def t_ref_lock_signature_presets() -> tuple[bool, str]:
+        expected = {
+            "sky-editorial": ("#54A8E8", "#F7F9FC", "#1565D8"),
+            "cobalt-studio": ("#0E46C7", "#F6F4EE", "#0E46C7"),
+            "emerald-creator": ("#159A7D", "#F5F8F7", "#0D7A63"),
+            "offwhite-electric": ("#1463FF", "#F2F1EC", "#1463FF"),
+        }
+        for name, (exp_hero, exp_content, exp_hl) in expected.items():
+            out_json = SMOKE_DIR / f"sig_{name}.json"
+            out_css = SMOKE_DIR / f"sig_{name}.css"
+            rc, out, err = run_args(
+                [sys.executable, str(REF_LOCK), "--template", name, "--out", str(out_json), "--emit-css", str(out_css)],
+                timeout=30,
+            )
+            if rc != 0:
+                return False, f"ref_lock --template {name} failed: {err or out}"
+            data = json.loads(out_json.read_text(encoding="utf-8"))
+            pal = data.get("palette", {})
+            typo = data.get("typography", {})
+            if pal.get("hero_bg") != exp_hero or pal.get("content_bg") != exp_content or pal.get("headline_accent") != exp_hl:
+                return False, f"{name} palette mismatch: {pal}"
+            if pal.get("bg") != exp_content:
+                return False, f"{name} bg ({pal.get('bg')}) must equal readable content_bg ({exp_content})"
+            if data.get("wcag", {}).get("ink_on_bg_ratio", 0) < 7.0:
+                return False, f"{name} low ink contrast: {data.get('wcag')}"
+            if "Anton" not in typo.get("masthead", "") or "Plus Jakarta Sans" not in typo.get("headline", ""):
+                return False, f"{name} missing signature typography: {typo}"
+            css_txt = out_css.read_text(encoding="utf-8")
+            for tok in ("--hero-bg:", "--content-bg:", "--masthead-pill-bg:", "--font-masthead:", "--font-headline:", ".floating-badge", ".accent-word"):
+                if tok not in css_txt:
+                    return False, f"{name} CSS missing {tok}"
+
+        # Smart Surface Separation test on saturated Sky Blue (#54A8E8) and Cobalt (#0E46C7) cover images
+        for cover_name, hex_col in (("sky_cover", "#54A8E8"), ("cobalt_cover", "#0E46C7")):
+            cov_png = SMOKE_DIR / f"{cover_name}.png"
+            rc, _, err = run_args(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", f"color=c={hex_col}:s=540x675:d=1",
+                    "-vf", "drawbox=x=70:y=220:w=400:h=210:color=#FFFFFF:t=fill",
+                    "-frames:v", "1", str(cov_png),
+                ],
+                timeout=30,
+            )
+            if rc != 0:
+                return False, f"synthetic {cover_name} failed: {err}"
+            cov_lock = SMOKE_DIR / f"{cover_name}_lock.json"
+            rc, out, err = run_args([sys.executable, str(REF_LOCK), "--ref", str(cov_png), "--out", str(cov_lock)], timeout=30)
+            if rc != 0:
+                return False, f"ref_lock --ref {cover_name} failed: {err or out}"
+            cd = json.loads(cov_lock.read_text(encoding="utf-8"))
+            cp = cd.get("palette", {})
+            if cp.get("hero_bg") == cp.get("content_bg"):
+                return False, f"{cover_name} failed Smart Surface Separation: hero_bg == content_bg ({cp.get('bg')})"
+            if cp.get("bg") != cp.get("content_bg") or cd.get("theme_mode") != "light":
+                return False, f"{cover_name} dumped saturated hero as light content bg: {cd.get('theme_mode')} {cp}"
+
+        return True, "all 4 signature tokens verified + saturated cover hero/content auto-split verified"
+
+    check("e2e.ref_lock.signature_presets", t_ref_lock_signature_presets)
+
+    def t_sonnet_signature_qa() -> tuple[bool, str]:
+        sonnet_dir = REPO_ROOT / "sonnet-xhigh-design-craft"
+        presets_root = sonnet_dir / "templates" / "presets"
+        render_g = sonnet_dir / "scripts" / "render_graphic.mjs"
+        render_c = sonnet_dir / "scripts" / "render_carousel.mjs"
+        vqa = sonnet_dir / "scripts" / "visual_qa.mjs"
+
+        rendered_count = 0
+        for name in ("sky-editorial", "cobalt-studio", "emerald-creator", "offwhite-electric"):
+            for fname in ("carousel_slide.html", "carousel_inner_slide.html"):
+                html_p = presets_root / name / fname
+                out_png = SMOKE_DIR / f"sig_{name}_{fname.replace('.html', '.png')}"
+                rc, out, err = run_args(
+                    ["node", str(render_g), "--preset", "ig-portrait", "--html", str(html_p), "--out", str(out_png), "--scale", "2"],
+                    timeout=90,
+                )
+                if rc != 0:
+                    return False, f"render_graphic failed for {name}/{fname}: {err or out}"
+                sz, w, h = _read_png_ihdr(out_png)
+                if sz <= 20480 or (w, h) != (2160, 2700):
+                    return False, f"{name}/{fname} invalid PNG: {w}x{h} {sz}B"
+                qa_dir = SMOKE_DIR / f"sig_qa_{name}_{fname.replace('.html', '')}"
+                rc, out, err = run_args(
+                    ["node", str(vqa), "--mode", "graphic", "--preset", "ig-portrait", "--html", str(html_p), "--out-dir", str(qa_dir)],
+                    timeout=60,
+                )
+                if rc != 0:
+                    return False, f"visual_qa failed for {name}/{fname}: {err or out}"
+                rendered_count += 1
+
+        # Structured deck.json carousel generation using --template sky-editorial (cover + clean inner slide)
+        sig_deck = SMOKE_DIR / "sig_deck.json"
+        sig_deck.write_text(
+            json.dumps(
+                {
+                    "slides": [
+                        {
+                            "kicker": "SIGNATURE COVER",
+                            "masthead": "CREATOR STUDIO",
+                            "title": "Stop editing reels manually.",
+                            "accentWord": "reels manually.",
+                            "body": "Two-color headlines and crisp cover diagrams with zero portrait dependency.",
+                            "metric": "-14 LUFS",
+                            "metricLabel": "MASTER TARGET",
+                        },
+                        {
+                            "kicker": "CONTENT SLIDE",
+                            "masthead": "CREATOR STUDIO",
+                            "title": "Readable inner cards never flood white tables.",
+                            "body": "Hero accent drops to a crisp header bar while tables remain bright.",
+                            "metric": "18.2:1",
+                            "metricLabel": "CONTRAST RATIO",
+                        },
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        sig_car_dir = SMOKE_DIR / "sig_carousel"
+        rc, out, err = run_args(
+            ["node", str(render_c), "--deck", str(sig_deck), "--template", "sky-editorial", "--out-dir", str(sig_car_dir), "--preset", "ig-portrait", "--scale", "2"],
+            timeout=90,
+        )
+        if rc != 0:
+            return False, f"render_carousel --template sky-editorial failed: {err or out}"
+        for slide_name in ("slide_01.png", "slide_02.png"):
+            sp = sig_car_dir / slide_name
+            sz, w, h = _read_png_ihdr(sp)
+            if sz <= 20480 or (w, h) != (2160, 2700):
+                return False, f"signature deck {slide_name} invalid: {w}x{h} {sz}B"
+
+        return True, f"{rendered_count} cover+inner slides 2160x2700 QA ok (0 overflow/svg/wcag) + deck render ok"
+
+    check("e2e.sonnet.signature_qa", t_sonnet_signature_qa)
+
+    def t_neon_signature_sync() -> tuple[bool, str]:
+        neon_dir = REPO_ROOT / "neon-xhigh-media-video"
+        opus_dir = REPO_ROOT / "opus-xhigh-architect"
+        transcribe = neon_dir / "scripts" / "transcribe_captions.py"
+        motion_js = neon_dir / "scripts" / "motion_render.mjs"
+        probe = neon_dir / "scripts" / "probe_media.py"
+        qa_sheet = neon_dir / "scripts" / "make_qa_sheet.py"
+        router = opus_dir / "scripts" / "task_router.py"
+
+        fake_words = SMOKE_DIR / "words_raw.json"
+        for tpl, exp_bgr in (("sky-editorial", "E8A854"), ("emerald-creator", "A3C824")):
+            cdir = SMOKE_DIR / f"sig_cap_{tpl}"
+            rc, out, err = run_args(
+                [sys.executable, str(transcribe), "--from-words", str(fake_words), "--out-dir", str(cdir), "--aspect", "9:16", "--template", tpl],
+                timeout=30,
+            )
+            if rc != 0:
+                return False, f"transcribe_captions --template {tpl} failed: {err or out}"
+            ass_txt = (cdir / "captions.ass").read_text(encoding="utf-8")
+            if exp_bgr not in ass_txt:
+                return False, f"{tpl} captions.ass missing highlight BGR {exp_bgr}"
+
+        sig_scenes = SMOKE_DIR / "sig_motion_scenes.json"
+        sig_scenes.write_text(
+            json.dumps(
+                {
+                    "title": "Cobalt Signature Motion",
+                    "brand": "ANTIGRAVITY V3.2",
+                    "scenes": [
+                        {
+                            "kicker": "COBALT STUDIO",
+                            "masthead": "CREATOR STUDIO",
+                            "headline": "Two-color headlines lock attention.",
+                            "accentWord": "lock attention.",
+                            "body": "Readable cream surface paired with deep cobalt header bands.",
+                            "stat": "7.72:1",
+                            "statLabel": "COBALT CONTRAST",
+                            "duration": 1.0,
+                        },
+                        {
+                            "kicker": "EMERALD CREATOR",
+                            "masthead": "ZERO-API VIDEO",
+                            "headline": "Ship mastered vertical reels faster.",
+                            "accentWord": "reels faster.",
+                            "body": "EBU R128 loudness and clean captions synced to brand lock.",
+                            "stat": "-14 LUFS",
+                            "statLabel": "AUDIO MASTER",
+                            "duration": 1.0,
+                            "theme": "emerald-creator",
+                        },
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        sig_mp4 = SMOKE_DIR / "sig_cobalt_motion.mp4"
+        rc, out, err = run_args(
+            ["node", str(motion_js), "--scenes", str(sig_scenes), "--template", "cobalt-studio", "--out", str(sig_mp4), "--aspect", "9:16", "--renderer", "playwright-ffmpeg", "--fps", "24"],
+            timeout=180,
+        )
+        if rc != 0 or not sig_mp4.is_file():
+            return False, f"motion_render --template cobalt-studio failed: {err or out}"
+        rc, out, err = run_args([sys.executable, str(probe), str(sig_mp4), "--json"], timeout=30)
+        if rc != 0:
+            return False, f"probe sig_cobalt_motion failed: {err or out}"
+        mi = json.loads(out)
+        if mi.get("pix_fmt") != "yuv420p" or not mi.get("has_audio") or (mi.get("width"), mi.get("height")) != (1080, 1920):
+            return False, f"sig motion mp4 invalid streams: {mi}"
+        rc, out, err = run_args([sys.executable, str(qa_sheet), str(sig_mp4), "--out", str(SMOKE_DIR / "sig_motion_qa.png")], timeout=60)
+        if rc != 0:
+            return False, f"make_qa_sheet failed on sig_cobalt_motion: {err or out}"
+
+        rc, out, err = run_args(
+            [sys.executable, str(router), "--task", "make IG carousel and vertical reel", "--template", "offwhite-electric", "--json"],
+            timeout=20,
+        )
+        if rc != 0:
+            return False, f"task_router --template offwhite-electric failed: {err or out}"
+        rjson = json.loads(out)
+        if rjson.get("reference") != "offwhite-electric":
+            return False, f"task_router dropped template ref: {rjson}"
+
+        return True, f"captions E8A854/A3C824 + cobalt motion 1080x1920 ({mi['size_bytes'] // 1024}KB) + task_router ok"
+
+    check("e2e.neon.signature_sync", t_neon_signature_sync)
+
     if all_ok:
         shutil.rmtree(SMOKE_DIR, ignore_errors=True)
         shutil.rmtree(PORTABILITY_DIR, ignore_errors=True)

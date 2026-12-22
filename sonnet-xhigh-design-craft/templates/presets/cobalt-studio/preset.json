@@ -1,0 +1,46 @@
+{
+  "name": "cobalt-studio",
+  "description": "Deep Cobalt Blue hero/accent band (#0E46C7) paired with white Anton/Oswald masthead, warm cream #F6F4EE/#FFFFFF content surface, #111113 ink, and #0E46C7 two-color emphasis.",
+  "theme_mode": "light",
+  "palette": {
+    "bg": "#F6F4EE",
+    "content_bg": "#F6F4EE",
+    "hero_bg": "#0E46C7",
+    "hero_ink": "#FFFFFF",
+    "masthead_pill_bg": "#0E46C7",
+    "masthead_pill_ink": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "ink": "#111113",
+    "muted": "#4B4B52",
+    "accent": "#0E46C7",
+    "accent_ink": "#FFFFFF",
+    "accent_text_safe": "#0E46C7",
+    "headline_accent": "#0E46C7",
+    "border": "#DCD8CE"
+  },
+  "typography": {
+    "masthead": "'Anton', 'Oswald', 'DIN Condensed', 'Impact', sans-serif",
+    "headline": "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+    "display": "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+    "body": "'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+    "mono": "'JetBrains Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace",
+    "headline_tracking": "-0.035em",
+    "highlight_style": "two-color",
+    "font_links": []
+  },
+  "layout": {
+    "grid_overlay": true,
+    "border_radius": "16px",
+    "header_bar": true,
+    "footer_bar": true,
+    "safe_margin_pct": 6.5,
+    "slide_style": "creator-editorial"
+  },
+  "video_sync": {
+    "caption_font": "Plus Jakarta Sans",
+    "caption_primary_hex": "#FFFFFF",
+    "caption_highlight_hex": "#4B8BFF",
+    "motion_theme": "cobalt-studio",
+    "pacing_sec": 3.2
+  }
+}
