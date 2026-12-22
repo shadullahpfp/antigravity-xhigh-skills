@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://antigravity-xhigh-skills.local/configs/style_lock.schema.json",
+  "title": "Antigravity XHigh v3.1 Style Lock Schema",
+  "description": "Universal visual, typographic, layout, and video-sync DNA lock consumed by all 4 studio skills.",
+  "type": "object",
+  "required": [
+    "version",
+    "source_ref",
+    "source_type",
+    "theme_mode",
+    "palette",
+    "typography",
+    "layout",
+    "video_sync",
+    "wcag"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "3.1"
+    },
+    "source_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_type": {
+      "type": "string",
+      "enum": ["preset", "image", "html", "css", "url", "repo", "style_lock"]
+    },
+    "theme_mode": {
+      "type": "string",
+      "enum": ["light", "dark", "monochrome"]
+    },
+    "palette": {
+      "type": "object",
+      "required": ["bg", "surface", "ink", "muted", "accent", "accent_ink", "accent_text_safe", "border"],
+      "properties": {
+        "bg": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "surface": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "ink": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "muted": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accent": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accent_ink": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accent_text_safe": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "border": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+      }
+    },
+    "typography": {
+      "type": "object",
+      "required": ["display", "body", "mono", "headline_tracking", "highlight_style"],
+      "properties": {
+        "display": { "type": "string", "minLength": 1 },
+        "body": { "type": "string", "minLength": 1 },
+        "mono": { "type": "string", "minLength": 1 },
+        "headline_tracking": { "type": "string" },
+        "highlight_style": { "type": "string", "enum": ["pill", "underline", "accent-text", "invert-band", "none"] },
+        "font_links": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "required": ["grid_overlay", "border_radius", "header_bar", "footer_bar", "safe_margin_pct"],
+      "properties": {
+        "grid_overlay": { "type": "boolean" },
+        "border_radius": { "type": "string" },
+        "header_bar": { "type": "boolean" },
+        "footer_bar": { "type": "boolean" },
+        "safe_margin_pct": { "type": "number", "minimum": 2, "maximum": 20 }
+      }
+    },
+    "video_sync": {
+      "type": "object",
+      "required": ["caption_font", "caption_primary_hex", "caption_highlight_hex", "motion_theme", "pacing_sec"],
+      "properties": {
+        "caption_font": { "type": "string" },
+        "caption_primary_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "caption_highlight_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "motion_theme": { "type": "string" },
+        "pacing_sec": { "type": "number", "minimum": 1.0, "maximum": 12.0 }
+      }
+    },
+    "wcag": {
+      "type": "object",
+      "required": ["ink_on_bg_ratio", "muted_on_bg_ratio", "accent_on_bg_ratio", "accent_text_safe_ratio", "accent_ink_on_accent_ratio", "raw_accent_text_allowed"],
+      "properties": {
+        "ink_on_bg_ratio": { "type": "number" },
+        "muted_on_bg_ratio": { "type": "number" },
+        "accent_on_bg_ratio": { "type": "number" },
+        "accent_text_safe_ratio": { "type": "number" },
+        "accent_ink_on_accent_ratio": { "type": "number" },
+        "raw_accent_text_allowed": { "type": "boolean" }
+      }
+    },
+    "visual_reference_checklist": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "repo_conventions": {
+      "type": "object"
+    }
+  }
+}

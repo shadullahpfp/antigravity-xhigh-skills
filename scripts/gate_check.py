@@ -32,9 +32,11 @@ SKILL_NAMES = [
 SKILL_DIRS = [REPO_ROOT / name for name in SKILL_NAMES]
 CHECK_SETUP = REPO_ROOT / "scripts" / "check_setup.py"
 BOOTSTRAP = REPO_ROOT / "scripts" / "bootstrap.sh"
+REF_LOCK = REPO_ROOT / "scripts" / "ref_lock.py"
 GATE = REPO_ROOT / "scripts" / "gate_check.py"
 INSTALL_SH = REPO_ROOT / "install.sh"
 RECOMMENDED_MCP = REPO_ROOT / "configs" / "recommended-mcp.json"
+STYLE_LOCK_SCHEMA = REPO_ROOT / "configs" / "style_lock.schema.json"
 OPEN_SOURCE_STACK = REPO_ROOT / "configs" / "OPEN_SOURCE_STACK.md"
 README_MD = REPO_ROOT / "README.md"
 
@@ -298,6 +300,9 @@ def run_phase1() -> bool:
 
     checks.append(("phase1.layout", check_layout))
     checks.append(("phase1.mcp_pack", check_mcp_pack))
+    checks.append(("phase1.style_lock_schema", lambda: check_json_file(STYLE_LOCK_SCHEMA)))
+    checks.append(("phase1.ref_lock.syntax", lambda: check_py_syntax_and_stubs(REF_LOCK)))
+    checks.append(("phase1.ref_lock.help", lambda: check_help_flag(REF_LOCK)))
     checks.append(("phase1.check_setup.syntax", lambda: check_py_syntax_and_stubs(CHECK_SETUP)))
     checks.append(("phase1.check_setup.help", lambda: check_help_flag(CHECK_SETUP)))
     checks.append(("phase1.check_setup.json", check_setup_json))

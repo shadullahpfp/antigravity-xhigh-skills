@@ -34,7 +34,7 @@ write_orchestrator() {
     local dest="$1"
     local origin="$2"
     cat > "$dest" <<EOF
-# XHIGH_ORCHESTRATOR — v3 Production Studio Master Router
+# XHIGH_ORCHESTRATOR — v3.1 Production Studio Master Router
 
 Origin toolchain repository: \`$origin\`
 (Stored in \`.xhigh_origin\` so scripts automatically reuse pre-installed Playwright & Python \`.venv\` without re-downloading.)
@@ -46,24 +46,26 @@ Origin toolchain repository: \`$origin\`
    2. \`~/.gemini/config/skills/<skill-name>\` (global install)
    3. \`./<skill-name>\` (source repo)
    Never create, stub, or overwrite skill scripts inside a user's project root.
-2. **Zero Paid APIs**: Only invoke the open-source CLIs shipped in these 4 skills (\`ffmpeg\`, \`ffprobe\`, \`playwright\`, \`faster-whisper\`, \`auto-editor\`, \`scenedetect\`, \`hyperframes\` / \`remotion\` / built-in \`playwright-ffmpeg\`, \`ruff\`, \`pytest\`, \`eslint\`).
-3. **Proof-of-Artifact Rule**: Never claim a task is done without real terminal proof (\`ls -lh\`, PNG dimensions > 20KB, \`ffprobe\` output, \`make_qa_sheet.py\` exit 0, or \`loop_gate.py\` exit 0).
+2. **Reference-First Law (v3.1)**: Whenever the user provides a reference image, carousel, website, URL, repo, OR template name (\`editorial-grid\`, \`swiss-dark\`, \`bold-magazine\`, \`clean-saas\`), ALWAYS run \`scripts/ref_lock.py\` FIRST to emit \`style_lock.json\` + WCAG-safe \`design_tokens.css\`, visually inspect any image reference, and pass \`style_lock.json\` across EVERY carousel, website, thumbnail, Reel cover, caption file, and motion video.
+3. **Zero Paid APIs**: Only invoke the open-source CLIs shipped in these 4 skills (\`ffmpeg\`, \`ffprobe\`, \`playwright\`, \`faster-whisper\`, \`auto-editor\`, \`scenedetect\`, \`hyperframes\` / \`remotion\` / built-in \`playwright-ffmpeg\`, \`ruff\`, \`pytest\`, \`eslint\`).
+4. **Proof-of-Artifact Rule**: Never claim a task is done without real terminal proof (\`ls -lh\`, PNG dimensions > 20KB, \`ffprobe\` output, \`visual_qa.mjs\` exit 0, \`make_qa_sheet.py\` exit 0, or \`loop_gate.py\` exit 0).
 
 ## Skill Selection & Chaining Matrix
 
 | Task Type | Ordered Skill Chain | Required Gate |
 |-----------|---------------------|---------------|
-| **Websites / Landing Pages** | \`opus-xhigh-architect\` -> \`sonnet-xhigh-design-craft\` -> \`carbon-xhigh-engineer\` | \`visual_qa.mjs --mode web\` + \`loop_gate.py\` |
-| **Full-Stack SaaS / API Apps** | \`opus-xhigh-architect\` -> \`carbon-xhigh-engineer\` -> \`sonnet-xhigh-design-craft\` | \`spec_linter.py\` + \`security_audit.py\` + \`loop_gate.py\` + \`api_smoke.py\` |
-| **Carousels / Covers / Thumbnails** | \`opus-xhigh-architect\` -> \`sonnet-xhigh-design-craft\` | \`render_carousel.mjs\` / \`render_graphic.mjs\` (PNG > 20KB, exact 2x px) + \`visual_qa.mjs --mode graphic\` |
-| **Raw-Footage AI Video Editing** | \`opus-xhigh-architect\` -> \`neon-xhigh-media-video\` | \`probe_media.py\` -> \`transcribe_captions.py\` -> \`smart_cut_edl.py\` -> \`auto_edit.py\` -> \`make_qa_sheet.py\` |
-| **Faceless Motion / Explainer Video** | \`opus-xhigh-architect\` -> \`sonnet-xhigh-design-craft\` -> \`neon-xhigh-media-video\` | \`motion_render.mjs\` + \`probe_media.py\` + \`make_qa_sheet.py\` |
-| **Combined Campaign (Video + Carousel + Web)** | \`opus\` -> \`sonnet\` -> \`neon\` -> \`carbon\` | All relevant gates exit \`0\` |
+| **Websites / Landing Pages** | \`ref_lock.py\` -> \`opus-xhigh-architect\` -> \`sonnet-xhigh-design-craft\` -> \`carbon-xhigh-engineer\` | \`visual_qa.mjs --mode web\` (WCAG + SVG + overflow) + \`loop_gate.py\` |
+| **Full-Stack SaaS / API Apps** | \`ref_lock.py\` -> \`opus-xhigh-architect\` -> \`carbon-xhigh-engineer\` -> \`sonnet-xhigh-design-craft\` | \`spec_linter.py\` + \`security_audit.py\` + \`loop_gate.py\` + \`api_smoke.py\` |
+| **Carousels / Covers / Thumbnails** | \`ref_lock.py\` -> \`opus-xhigh-architect\` -> \`sonnet-xhigh-design-craft\` | \`render_carousel.mjs\` / \`render_graphic.mjs\` (PNG > 20KB, exact 2x px) + \`visual_qa.mjs --mode graphic\` |
+| **Raw-Footage AI Video Editing** | \`ref_lock.py\` -> \`opus-xhigh-architect\` -> \`neon-xhigh-media-video\` | \`probe_media.py\` -> \`transcribe_captions.py --style-lock\` -> \`smart_cut_edl.py\` -> \`auto_edit.py\` -> \`make_qa_sheet.py\` |
+| **Faceless Motion / Explainer Video** | \`ref_lock.py\` -> \`opus-xhigh-architect\` -> \`sonnet-xhigh-design-craft\` -> \`neon-xhigh-media-video\` | \`motion_render.mjs --style-lock\` + \`probe_media.py\` + \`make_qa_sheet.py\` |
+| **Combined Campaign (Video + Carousel + Web)** | \`ref_lock.py\` -> \`opus\` -> \`sonnet\` -> \`neon\` -> \`carbon\` | All relevant gates exit \`0\` |
 
-## Quick Router Command
+## Quick Router & Reference Lock Commands
 
 \`\`\`bash
-python3 .agents/skills/opus-xhigh-architect/scripts/task_router.py --task "<describe your task>"
+python3 .agents/skills/scripts/ref_lock.py --template editorial-grid --out style_lock.json --emit-css design_tokens.css
+python3 .agents/skills/opus-xhigh-architect/scripts/task_router.py --task "<describe your task>" --ref style_lock.json
 \`\`\`
 
 ## Environment Doctor
