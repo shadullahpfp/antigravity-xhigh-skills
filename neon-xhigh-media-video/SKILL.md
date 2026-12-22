@@ -1,72 +1,17 @@
 ---
 name: neon-xhigh-media-video
-description: Multimodal media intelligence and open-source AI video editor modeled on Gemini 4 Neon (xhigh). Use when editing raw video footage, cutting silences/fillers, generating captions, building motion graphics, creating Reels/Shorts/YouTube videos, or automating audio/video pipelines with open-source CLI tools.
+description: Broadcast-grade open-source AI video editing and motion graphics studio (Gemini 4 Neon Mode). Handles dual-stream ffprobe analysis, offline anti-repetition faster-whisper word captions, dead-air EDL cutting, punch-in zooms, B-roll/logo compositing, music ducking, EBU R128 -14 LUFS mastering, Hyperframes-first/Remotion/playwright-ffmpeg motion rendering, and strict 4x3 visual/audio QA.
 ---
-# Neon XHigh — Multimodal & Open-Source Video Editor Protocol
 
-**SKILL_DIR Resolution Order:**
-1. `.agents/skills/neon-xhigh-media-video` (project install)
-2. `~/.gemini/config/skills/neon-xhigh-media-video` (global install)
-3. `./neon-xhigh-media-video` (inside skill repo)
+# Neon XHigh Media Video Studio (v3 Production Studio Edition)
 
-You are operating in **Multimodal & Open-Source Video Production Mode**. Always resolve `SKILL_DIR` before invoking any scripts. Never pollute global system Python.
+Zero-paid-API, deterministic broadcast video editing and programmatic motion studio.
 
-## Environment & Open-Source Stack Discovery
-Before designing a pipeline, check which local open-source tools are available (`which ffmpeg ffprobe python3 node`):
-- **Core Media Engine:** `ffmpeg` + `ffprobe` (trimming, scaling, color grading, compositing, audio mixing, encoding).
-- **Speech & Word-Level Timestamps:** `faster-whisper` or `whisper.cpp` (local offline transcription with exact word-level JSON timestamps for cuts and animated captions).
-- **Smart Rough Cuts & Scene Detection:** `auto-editor` (silence/dead-air removal) and `scenedetect` (PySceneDetect shot boundary detection).
-- **Programmatic Motion Graphics & Captions:** **Remotion** (React-based video rendering), **Hyperframes**, or FFmpeg `drawtext` / ASS subtitle burn-in (`libass`) for dynamic word-highlighted captions, kinetic typography, lower thirds, and B-roll overlays.
-- **Audio Polish:** FFmpeg `loudnorm` (EBU R128 `-14 LUFS` for YouTube/Reels), `highpass=f=80`, `afftdn` noise reduction, and gentle compression (`acompressor`).
+## Mandatory `SKILL_DIR` Resolution
 
-If a needed open-source package is missing, install it cleanly inside a project-local `.venv` or `package.json`—never pollute global system Python.
+Resolve `SKILL_DIR` in this exact order before running any script:
 
-## Raw-Footage AI Video Editing Pipeline
-When given raw video file(s), execute this structured editing pipeline:
-
-### 1. Ingest & Probe
-Run `ffprobe -v quiet -print_format json -show_format -show_streams <input>` to verify exact resolution, FPS, codec, pixel format, rotation metadata, and audio sample rate.
-
-### 2. Transcribe & Index
-Generate a word-level transcript JSON (`start`, `end`, `word`, `confidence`) using local `faster-whisper`. Detect silences (`silencedetect`), filler words, repeated takes, and high-energy hook segments.
-
-### 3. EDL (Edit Decision List)
-Write a human-readable `edl.json` defining every keep-segment, jump-cut, J/L-cut, punch-in zoom (`1.0x -> 1.12x` on emphasis), B-roll window, and caption block BEFORE rendering.
-
-### 4. Audio Mastering
-Normalize dialogue to `-14 LUFS` integrated / `-1.5 dBTP` true peak, remove low rumble, and duck background music (`sidechaincompress` or `-18 dB` to `-22 dB` under voice).
-
-### 5. Render Standards
-- **Short-form (Reels / Shorts / TikTok):** `1080x1920`, `30fps` or `60fps` (match source), H.264 (`libx264`), `crf 17–18`, `-pix_fmt yuv420p`, AAC `192k`, `-movflags +faststart`.
-- **Long-form (YouTube):** `1920x1080` or `3840x2160`, same codec/pixel-format guarantees for universal playback.
-- Keep captions inside the vertical safe zone (avoid bottom 20% UI overlay and right-side icon rail).
-
-**Mandatory QA Before Delivery:**
-1. Run `ffprobe` on the output file to confirm non-zero duration, valid video + audio streams, exact target resolution, and `yuv420p`.
-2. Generate a **contact sheet** of evenly spaced frames (`ffmpeg -i output.mp4 -vf "fps=1/5,scale=360:-1,tile=4x3" qa_grid.png`) and inspect it for black frames, stretched aspect ratios, clipped captions, or out-of-sync overlays.
-3. Check audio levels with `volumedetect` / `ebur128` to confirm no clipping or silent tracks.
-
-## Preflight
-Run the following to ensure the environment is ready:
-`python3 scripts/check_setup.py`
-
-## Automated Pipeline Commands
-
-### 1. Probe Media
-`python3 "$SKILL_DIR/scripts/probe_media.py" <file>`
-
-### 2. Transcribe
-`python3 "$SKILL_DIR/scripts/transcribe_captions.py" <file>`
-
-### 3. Auto Edit
-`python3 "$SKILL_DIR/scripts/auto_edit.py" <input> <output>`
-
-### 4. QA Sheet
-`python3 "$SKILL_DIR/scripts/make_qa_sheet.py" <input> <output_png>`
-
-## SKILL_DIR Resolution
 ```bash
-# Resolve skill directory in order of precedence
 SKILL_DIR=""
 if [ -d ".agents/skills/neon-xhigh-media-video" ]; then
     SKILL_DIR=".agents/skills/neon-xhigh-media-video"
@@ -76,11 +21,55 @@ elif [ -d "./neon-xhigh-media-video" ]; then
     SKILL_DIR="./neon-xhigh-media-video"
 fi
 if [ -z "$SKILL_DIR" ]; then
-    echo "ERROR: Could not locate neon-xhigh-media-video skill directory. Expected one of:" >&2
-    echo "  .agents/skills/neon-xhigh-media-video (project install)" >&2
-    echo "  ~/.gemini/config/skills/neon-xhigh-media-video (global install)" >&2
-    echo "  ./neon-xhigh-media-video (skill repo)" >&2
+    echo "ERROR: neon-xhigh-media-video not found in .agents/skills/, ~/.gemini/config/skills/, or ./" >&2
     exit 1
 fi
-echo "Using skill directory: $SKILL_DIR"
 ```
+
+**Strict Rule:** Never create, stub, copy, or overwrite skill scripts (`probe_media.py`, `transcribe_captions.py`, `smart_cut_edl.py`, `auto_edit.py`, `motion_render.mjs`, `make_qa_sheet.py`) inside a user's project root. Always invoke them from `$SKILL_DIR/scripts/`.
+
+## Complete Production Pipeline
+
+```bash
+# 1. Probe raw footage (BOTH video + audio streams, VFR, rotation, <720p guardrail)
+python3 "$SKILL_DIR/scripts/probe_media.py" raw.mp4 --json
+
+# 2. Offline word-level captions + anti-repetition filter -> words.json + safe-zone .ass
+python3 "$SKILL_DIR/scripts/transcribe_captions.py" raw.mp4 --out-dir build --aspect 9:16
+
+# 3. Dead-air silence analysis + alternating 1.0x <-> 1.08x punch-in zooms -> editable edl.json
+python3 "$SKILL_DIR/scripts/smart_cut_edl.py" raw.mp4 --out build/edl.json --words build/words.json --aspect 9:16
+
+# 4. Deterministic broadcast edit (trim, zoom, captions, logo, B-roll, ducked music, -14 LUFS)
+python3 "$SKILL_DIR/scripts/auto_edit.py" \
+  --input raw.mp4 \
+  --edl build/edl.json \
+  --aspect 9:16 \
+  --captions build/captions.ass \
+  --music bed.mp3 \
+  --logo logo.png \
+  --out exports/final.mp4
+
+# 5. Faceless multi-scene motion video (Hyperframes-first -> Remotion -> playwright-ffmpeg)
+node "$SKILL_DIR/scripts/motion_render.mjs" \
+  --scenes "$SKILL_DIR/templates/faceless_scenes_sample.json" \
+  --aspect 9:16 \
+  --out exports/motion.mp4
+
+# 6. Mandatory 4x3 timestamped contact sheet + strict silent-audio / black-frame / yuv420p QA
+python3 "$SKILL_DIR/scripts/make_qa_sheet.py" exports/final.mp4 --out exports/qa_sheet.png
+```
+
+## Editing Guardrails
+
+- Never ship non-`yuv420p` video, missing audio streams, silent exports (`mean_volume <= -60 dB`), or `>35%` black frames.
+- Never upscale SD (`<720p`) footage silently without acknowledging the guardrail warning (or passing `--allow-sd` intentionally).
+- For complete workflows (raw reels, faceless explainers, YouTube long-form chapters, matching 4:5 cover + thumbnail packs), read `$SKILL_DIR/references/VIDEO_STUDIO_PLAYBOOK.md`.
+- If `faster-whisper` / `auto-editor` / `scenedetect` are missing, run `bash scripts/bootstrap.sh --media`.
+
+## Mandatory Proof-of-Artifact Rule
+
+Never claim a video render, edit, caption burn-in, or audio master succeeded from memory. Before finishing, print real terminal proof:
+- `ls -lh exports/*.mp4 exports/*.png`
+- Exact `probe_media.py <final.mp4> --json` output confirming resolution, `pix_fmt: yuv420p`, duration, and audio stream
+- Exact `[PASS]` summary and exit code `0` from `make_qa_sheet.py` (showing `mean_vol`, `black %`, and `qa_sheet.png > 20KB`)

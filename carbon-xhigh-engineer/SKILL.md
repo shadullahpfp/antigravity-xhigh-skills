@@ -1,26 +1,17 @@
 ---
 name: carbon-xhigh-engineer
-description: Carbon skill toolchain for engineering tasks.
+description: Production full-stack engineering, root-cause debugging, static security auditing, sequential CI loop gates, and local API smoke verification (Gemini 4 Carbon Mode). Use whenever writing, fixing, refactoring, testing, or securing backend/frontend/CLI code.
 ---
-# Carbon Skill Toolchain
 
-**SKILL_DIR Resolution Order:**
-1. `.agents/skills/carbon-xhigh-engineer` (project install)
-2. `~/.gemini/config/skills/carbon-xhigh-engineer` (global install)
-3. `./carbon-xhigh-engineer` (inside skill repo)
+# Carbon XHigh Engineer (v3 Production Studio Edition)
 
-This skill provides engineering tools for carbon-xhigh-engineer.
+Disciplined full-stack engineering, root-cause debugging, and security enforcement with zero paid APIs.
 
-## Usage
+## Mandatory `SKILL_DIR` Resolution
 
-Run preflight checks before starting:
+Resolve `SKILL_DIR` in this exact order before running any script:
+
 ```bash
-python3 scripts/check_setup.py
-```
-
-**SKILL_DIR Invocation (ALWAYS resolve before running any script):**
-```bash
-# Resolve skill directory in order of precedence
 SKILL_DIR=""
 if [ -d ".agents/skills/carbon-xhigh-engineer" ]; then
     SKILL_DIR=".agents/skills/carbon-xhigh-engineer"
@@ -30,21 +21,38 @@ elif [ -d "./carbon-xhigh-engineer" ]; then
     SKILL_DIR="./carbon-xhigh-engineer"
 fi
 if [ -z "$SKILL_DIR" ]; then
-    echo "ERROR: Could not locate carbon-xhigh-engineer skill directory. Expected one of:" >&2
-    echo "  .agents/skills/carbon-xhigh-engineer (project install)" >&2
-    echo "  ~/.gemini/config/skills/carbon-xhigh-engineer (global install)" >&2
-    echo "  ./carbon-xhigh-engineer (skill repo)" >&2
+    echo "ERROR: carbon-xhigh-engineer not found in .agents/skills/, ~/.gemini/config/skills/, or ./" >&2
     exit 1
 fi
-echo "Using skill directory: $SKILL_DIR"
 ```
 
-Run security audit:
+**Strict Rule:** Never create, stub, copy, or overwrite skill scripts (`security_audit.py`, `loop_gate.py`, `api_smoke.py`, etc.) inside a user's project root. Always invoke them from `$SKILL_DIR/scripts/`.
+
+## Toolchain Commands
+
 ```bash
-python3 "$SKILL_DIR/scripts/security_audit.py"
+# 1. Static security audit (directory OR single file; exits non-zero on HIGH/CRITICAL)
+python3 "$SKILL_DIR/scripts/security_audit.py" .
+
+# 2. Auto-detect stack (Node/Python/Make) and run Lint -> Typecheck -> Build -> Tests
+python3 "$SKILL_DIR/scripts/loop_gate.py" .
+
+# 3. Verify live local server endpoint & JSON keys
+python3 "$SKILL_DIR/scripts/api_smoke.py" --url http://127.0.0.1:3000/api/health --expect-status 200 --expect-keys ok
 ```
 
-Run project loop gate:
-```bash
-python3 "$SKILL_DIR/scripts/loop_gate.py"
-```
+## Root-Cause Debugging Protocol
+
+1. Reproduce with the exact failing command and read the full traceback/stderr.
+2. Consult `$SKILL_DIR/references/PRODUCTION_ENGINEERING.md` and `$SKILL_DIR/references/SECURITY_CHECKLIST.md`.
+3. Fix the real underlying defect — never weaken tests, swallow errors, or disable lint/security checks.
+4. Loop `security_audit.py` + `loop_gate.py` (+ `api_smoke.py` for servers) until exit code is `0`.
+5. Use `context7` MCP to confirm current API signatures (Next.js, React, Tailwind, FastAPI, Ruff) rather than guessing.
+
+## Mandatory Proof-of-Artifact Rule
+
+Never claim code is secure, built, fixed, or passing from memory. Before reporting completion, print real terminal proof:
+- Exact `[PASS]` table and exit code `0` from `loop_gate.py`
+- Exact `[PASS]` summary and exit code `0` from `security_audit.py`
+- For HTTP services, exact HTTP status, latency, and JSON key check from `api_smoke.py`
+- `git status -s` / `git diff --stat` confirming only intended files changed

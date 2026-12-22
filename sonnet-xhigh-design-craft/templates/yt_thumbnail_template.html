@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="swiss-dark">
+<head>
+  <meta charset="utf-8">
+  <title>YouTube 16:9 Thumbnail Template (1280x720)</title>
+  <link rel="stylesheet" href="./design_tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #0A0A0C;
+      color: #F5F5F7;
+      font-family: var(--font-sans);
+    }
+    .thumb {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      padding: 58px 66px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 40px;
+      align-items: center;
+      overflow: hidden;
+    }
+    .grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, #1D1D24 1px, transparent 1px),
+        linear-gradient(to bottom, #1D1D24 1px, transparent 1px);
+      background-size: 64px 64px;
+      pointer-events: none;
+    }
+    .accent-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 18px;
+      background: #E5FF47;
+    }
+    .left {
+      position: relative;
+      z-index: 2;
+      padding-left: 14px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 10px 20px;
+      background: #E5FF47;
+      color: #0A0A0C;
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 26px;
+    }
+    h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 112px;
+      line-height: 0.92;
+      letter-spacing: -0.045em;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #FFFFFF;
+    }
+    .line-accent {
+      color: #E5FF47;
+    }
+    .sub {
+      margin-top: 28px;
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 700;
+      color: #D4D4D8;
+      letter-spacing: 0.04em;
+    }
+    .right {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .console-card {
+      width: 100%;
+      background: #141418;
+      border: 3px solid #E5FF47;
+      padding: 28px;
+      transform: rotate(-2deg);
+    }
+    .win-dots {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .win-dots span {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #F5F5F7;
+      display: inline-block;
+    }
+    .win-dots span:first-child { background: #FF5C1A; border-color: #FF5C1A; }
+    .win-dots span:nth-child(2) { background: #E5FF47; border-color: #E5FF47; }
+    .big-stat {
+      font-family: var(--font-display);
+      font-size: 74px;
+      line-height: 1;
+      font-weight: 800;
+      color: #E5FF47;
+      letter-spacing: -0.04em;
+    }
+    .stat-caption {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .check-row {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 2px solid #26262E;
+      display: grid;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 700;
+      color: #F5F5F7;
+    }
+    .check-row b { color: #E5FF47; }
+  </style>
+</head>
+<body>
+  <div class="thumb">
+    <div class="grid-bg"></div>
+    <div class="accent-bar"></div>
+    <section class="left">
+      <div class="tag">ZERO PAID APIS</div>
+      <h1>STOP <span class="line-accent">SLOP</span><br>EDITS.</h1>
+      <div class="sub">FFMPEG · WHISPER · PLAYWRIGHT</div>
+    </section>
+    <aside class="right">
+      <div class="console-card">
+        <div class="win-dots"><span></span><span></span><span></span></div>
+        <div class="big-stat">-14 LUFS</div>
+        <div class="stat-caption">Broadcast Auto-Master</div>
+        <div class="check-row">
+          <div><b>[PASS]</b> Dead-air trimmed</div>
+          <div><b>[PASS]</b> 1080×1920 @30fps</div>
+          <div><b>[PASS]</b> 4×3 QA verified</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</body>
+</html>

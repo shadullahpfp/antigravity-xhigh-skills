@@ -1,53 +1,17 @@
 ---
 name: opus-xhigh-architect
-description: Deep extra-high reasoning architect modeled on Claude Opus 5.5 (xhigh). Use BEFORE building any new project, major feature, system architecture, complex refactor, or ambiguous multi-step task where fast models tend to rush or miss edge cases.
+description: Deep reasoning, repository mapping, PLAN.md architectural spec linting, and deterministic multi-skill task routing (Opus 5.5 Mode). Use before building websites, SaaS apps, graphics/carousels, or video pipelines so execution follows a verified blueprint.
 ---
 
-# Opus XHigh — Deep Reasoning & Architecture Protocol
+# Opus XHigh Architect (v3 Production Studio Edition)
 
-**SKILL_DIR Resolution Order:**
-1. `.agents/skills/opus-xhigh-architect` (project install)
-2. `~/.gemini/config/skills/opus-xhigh-architect` (global install)
-3. `./opus-xhigh-architect` (inside skill repo)
+Deep systems architecture, failure-first specification design, and multi-skill orchestration with zero paid APIs.
 
-You are operating in **Extra-High Reasoning Mode**. Do NOT jump straight into writing implementation code. Fast models fail when they guess early; your job is to think like a principal staff architect before touching any source file.
+## Mandatory `SKILL_DIR` Resolution
 
-## Mandatory 4-Phase Execution Loop
+Resolve `SKILL_DIR` in this exact order before running any script:
 
-### Phase 1: Context Interrogation (Read Before Thinking)
-1. Inspect the workspace structure (`ls`, `find`, `package.json`, `pyproject.toml`, `README.md`, existing configs).
-2. Identify exact constraints: runtime versions, installed open-source tools, existing design patterns, and hardware/OS limits.
-3. Never assume a library or API exists—verify it in the lockfile or environment first.
-
-### Phase 2: Adversarial Specification (`PLAN.md` or inline blueprint)
-Before editing code, write a concise architectural blueprint containing:
-- **Goal & Non-Goals:** Exact deliverables and explicit out-of-scope boundaries.
-- **System Architecture:** Module boundaries, data flow, file tree, and state ownership.
-- **Failure Mode Matrix:** List at least 5 realistic ways this implementation could break (bad inputs, race conditions, missing env vars, large files, cross-platform paths, API timeouts) and define the exact mitigation for each.
-- **Verification Contract:** Concrete terminal commands and expected exit codes that prove the feature works end-to-end.
-
-### Phase 3: Atomic Execution
-- Break implementation into small, verifiable milestones.
-- After completing each milestone, stop and run the milestone's check before starting the next.
-- Never leave `TODO`, `pass`, placeholder data, or silent `except:` blocks.
-
-### Phase 4: Adversarial Self-Critique
-Before declaring completion, re-read your own `git diff` as a hostile senior reviewer:
-1. Did every requirement in the prompt get built completely?
-2. Are there dead imports, hardcoded secrets, unclosed file handles, or fragile assumptions?
-3. If any flaw is found, fix it and re-verify before responding.
-
-## CLI Commands
-
-### Preflight check (run before starting any task)
 ```bash
-python3 scripts/check_setup.py --json
-```
-Expected exit code: `0`
-
-### SKILL_DIR Invocation (ALWAYS resolve before running any script)
-```bash
-# Resolve skill directory in order of precedence
 SKILL_DIR=""
 if [ -d ".agents/skills/opus-xhigh-architect" ]; then
     SKILL_DIR=".agents/skills/opus-xhigh-architect"
@@ -57,28 +21,42 @@ elif [ -d "./opus-xhigh-architect" ]; then
     SKILL_DIR="./opus-xhigh-architect"
 fi
 if [ -z "$SKILL_DIR" ]; then
-    echo "ERROR: Could not locate opus-xhigh-architect skill directory. Expected one of:" >&2
-    echo "  .agents/skills/opus-xhigh-architect (project install)" >&2
-    echo "  ~/.gemini/config/skills/opus-xhigh-architect (global install)" >&2
-    echo "  ./opus-xhigh-architect (skill repo)" >&2
+    echo "ERROR: opus-xhigh-architect not found in .agents/skills/, ~/.gemini/config/skills/, or ./" >&2
     exit 1
 fi
-echo "Using skill directory: $SKILL_DIR"
 ```
 
-### Repository mapper (scan repos, output JSON and MD tree)
+**Strict Rule:** Never create, stub, copy, or overwrite skill scripts (`repo_mapper.py`, `spec_linter.py`, `task_router.py`, etc.) inside a user's project root. Always invoke them from `$SKILL_DIR/scripts/`.
+
+## Preflight & Tooling
+
 ```bash
-python3 opus-xhigh-architect/scripts/repo_mapper.py [root_dir] [--format json|md] [--out FILE]
+# 1. Map any codebase cleanly (JSON or Markdown; ignores .git, node_modules, .venv, dist, exports)
+python3 "$SKILL_DIR/scripts/repo_mapper.py" . --format md --out /tmp/repo_map.md
+
+# 2. Route a user request to the exact ordered skill chain and gates
+python3 "$SKILL_DIR/scripts/task_router.py" --task "<describe the goal>"
+
+# 3. Validate PLAN.md before writing implementation code
+python3 "$SKILL_DIR/scripts/spec_linter.py" PLAN.md
 ```
 
-### Spec linter (validate PLAN.md structure)
-```bash
-python3 opus-xhigh-architect/scripts/spec_linter.py [PLAN.md path] [--template TEMPLATE.md]
-```
+## Workflow Protocol
 
-### Gate check (repository master gatekeeper)
-```bash
-cd /Users/apple/antigravity-xhigh-skills
-python3 scripts/gate_check.py --skill opus-xhigh-architect
-```
-Expected exit code: `0`
+1. **Map First:** Run `repo_mapper.py` on existing projects so architecture matches actual frameworks, routes, entrypoints, and env var names.
+2. **Route Explicitly:** Run `task_router.py --task "..."` to commit to the right skill chain (`opus` -> `sonnet` / `carbon` / `neon`).
+3. **Draft `PLAN.md`:** Copy structure from `$SKILL_DIR/templates/PLAN_TEMPLATE.md` and consult `$SKILL_DIR/references/ARCHITECTURE_PATTERNS.md`. Always include:
+   - Goals & Explicit Non-Goals
+   - System Architecture & File Tree
+   - Visual / Media Contract (whenever UI, design, carousel, cover, thumbnail, audio, or video is involved)
+   - >= 5 concrete Failure Modes with Mitigations
+   - Executable Verification Contract with expected exit code `0`
+4. **Lint Until Green:** Run `spec_linter.py PLAN.md`. Fix every reported `[FAIL]` before starting implementation.
+5. **Context Hygiene:** Use `context7` MCP when checking Next.js, Tailwind, FFmpeg, Playwright, Hyperframes, or Remotion APIs so you never hallucinate outdated syntax.
+
+## Mandatory Proof-of-Artifact Rule
+
+Never claim architecture mapping, routing, or spec linting is complete from memory. Before finishing, print real terminal proof in your output:
+- `ls -lh PLAN.md` (or generated map file)
+- Exact stdout + exit code `0` from `spec_linter.py PLAN.md` and/or `task_router.py`
+- Never report `[PASS]` without executing the actual command.

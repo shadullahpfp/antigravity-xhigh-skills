@@ -1,0 +1,25 @@
+{
+  "title": "Zero-API Broadcast Video Pipeline",
+  "brand": "ANTIGRAVITY STUDIO V3",
+  "theme": "swiss-dark",
+  "scenes": [
+    {
+      "kicker": "PROBLEM",
+      "headline": "Dead air kills reels fast.",
+      "body": "Flat audio and clipped captions lose half your viewers before second three.",
+      "stat": "-26 dB",
+      "statLabel": "Typical Unmastered Audio",
+      "duration": 2.0,
+      "theme": "swiss-dark"
+    },
+    {
+      "kicker": "PIPELINE",
+      "headline": "Trim, duck, master, verify.",
+      "body": "FFmpeg + Whisper + Playwright deliver -14 LUFS video with binary proof.",
+      "stat": "-14 LUFS",
+      "statLabel": "EBU R128 Target",
+      "duration": 2.0,
+      "theme": "editorial-light"
+    }
+  ]
+}

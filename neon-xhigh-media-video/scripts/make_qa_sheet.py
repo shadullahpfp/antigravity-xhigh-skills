@@ -1,71 +1,269 @@
 #!/usr/bin/env python3
-"""Render a 4x3 contact sheet PNG from a video and run volumedetect.
-Fails with non-zero exit if mean_volume <= -70 dB (pure silence).
+"""Strict video & audio QA contact-sheet verifier (neon-xhigh-media-video v3).
 
-Usage: python3 make_qa_sheet.py <input.mp4> [--out contact.png] [--silence-threshold -70]
+Generates a timestamped 4x3 high-res QA contact sheet PNG AND validates:
+  - ffprobe video & audio stream presence
+  - duration > 0
+  - universal pix_fmt == yuv420p
+  - volumedetect: FAILS non-zero on silent audio (mean_volume <= -60 dB)
+  - blackdetect: FAILS non-zero if > 35% of frames are solid black
+  - contact sheet PNG exists and is > 20KB
 """
-import argparse, pathlib, shlex, shutil, subprocess, sys, re
 
-def run(cmd):
-    try:
-        result = subprocess.run(shlex.split(cmd), capture_output=True, text=True, check=True)
-        return result.stdout.strip()
-    except subprocess.CalledProcessError as e:
-        print(f'Command failed: {cmd}\n{e.stderr}')
-        sys.exit(1)
+from __future__ import annotations
 
-def contact_sheet(input_file, out_png):
-    ffmpeg = shutil.which('ffmpeg')
+import argparse
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from typing import Any
+
+SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+from probe_media import probe_file  # noqa: E402
+
+
+def find_font_file() -> str | None:
+    for cand in (
+        "/System/Library/Fonts/Menlo.ttc",
+        "/System/Library/Fonts/Supplemental/Courier New Bold.ttf",
+        "/System/Library/Fonts/Helvetica.ttc",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+    ):
+        if pathlib.Path(cand).is_file():
+            return cand
+    return None
+
+
+def measure_audio_volume(media_path: pathlib.Path) -> tuple[float | None, float | None]:
+    ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
-        print('ffmpeg not installed — run scripts/bootstrap.sh --media')
-        sys.exit(1)
-    # tile=4x3 frames sampled evenly, output single PNG
-    cmd = (f'ffmpeg -y -i {input_file} -vf "select=not(mod(n\\,30)),scale=320:-2,tile=4x3" -frames:v 1 {out_png}')
-    run(cmd)
-    print(f'Wrote {out_png}')
+        raise RuntimeError("ffmpeg not found")
+    res = subprocess.run(
+        [ffmpeg, "-hide_banner", "-i", str(media_path), "-af", "volumedetect", "-vn", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    log = res.stderr or ""
+    mean_m = re.search(r"mean_volume:\s*(-?[0-9.]+|-inf)\s*dB", log)
+    max_m = re.search(r"max_volume:\s*(-?[0-9.]+|-inf)\s*dB", log)
 
-def volumedetect(input_file, silence_threshold_db=-70):
-    ffprobe = shutil.which('ffprobe')
-    if not ffprobe:
-        print('ffprobe not installed — run scripts/bootstrap.sh --media')
-        sys.exit(1)
-    
-    # Run volumedetect and parse mean_volume
-    cmd = f'ffmpeg -i {input_file} -af volumedetect -f null - 2>&1'
+    def parse_db(m: re.Match[str] | None) -> float | None:
+        if not m:
+            return None
+        raw = m.group(1)
+        if raw == "-inf":
+            return -999.0
+        return float(raw)
+
+    return parse_db(mean_m), parse_db(max_m)
+
+
+def measure_black_ratio(media_path: pathlib.Path, duration: float) -> float:
+    if duration <= 0:
+        return 1.0
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg not found")
+    res = subprocess.run(
+        [
+            ffmpeg,
+            "-hide_banner",
+            "-i",
+            str(media_path),
+            "-vf",
+            "blackdetect=d=0.15:pix_th=0.08",
+            "-an",
+            "-f",
+            "null",
+            "-",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    log = res.stderr or ""
+    black_total = sum(float(x) for x in re.findall(r"black_duration:\s*([0-9.]+)", log))
+    return min(1.0, black_total / duration)
+
+
+def generate_contact_sheet(media_path: pathlib.Path, out_path: pathlib.Path, duration: float, cols: int = 4, rows: int = 3) -> None:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg not found")
+    n_tiles = cols * rows
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    font_path = find_font_file()
+
+    with tempfile.TemporaryDirectory(prefix="xhigh_qa_frames_") as td:
+        tmp = pathlib.Path(td)
+        frame_files: list[pathlib.Path] = []
+        for idx in range(n_tiles):
+            frac = (idx + 0.5) / n_tiles
+            ts = max(0.0, min(max(0.0, duration - 0.05), duration * frac))
+            frame_out = tmp / f"f_{idx:02d}.png"
+            vf_parts = ["scale=420:-1:force_original_aspect_ratio=decrease"]
+            if font_path:
+                label = f"{int(ts // 60):02d}\\:{int(ts % 60):02d}.{int((ts % 1) * 10)}"
+                esc_font = font_path.replace("\\", "\\\\").replace(":", "\\:")
+                vf_parts.append(
+                    f"drawtext=fontfile='{esc_font}':text='{label}':x=10:y=10:fontsize=20:"
+                    "fontcolor=white:box=1:boxcolor=black@0.72:boxborderw=6"
+                )
+            cmd = [
+                ffmpeg,
+                "-y",
+                "-hide_banner",
+                "-ss",
+                f"{ts:.3f}",
+                "-i",
+                str(media_path),
+                "-frames:v",
+                "1",
+                "-vf",
+                ",".join(vf_parts),
+                str(frame_out),
+            ]
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+            if res.returncode != 0 or not frame_out.is_file():
+                # Retry once without drawtext in case libfreetype rejects font format
+                cmd_fb = [
+                    ffmpeg,
+                    "-y",
+                    "-hide_banner",
+                    "-ss",
+                    f"{ts:.3f}",
+                    "-i",
+                    str(media_path),
+                    "-frames:v",
+                    "1",
+                    "-vf",
+                    "scale=420:-1:force_original_aspect_ratio=decrease",
+                    str(frame_out),
+                ]
+                subprocess.run(cmd_fb, capture_output=True, text=True, timeout=30, check=True)
+            frame_files.append(frame_out)
+
+        tile_cmd = [
+            ffmpeg,
+            "-y",
+            "-hide_banner",
+            "-framerate",
+            "1",
+            "-i",
+            str(tmp / "f_%02d.png"),
+            "-vf",
+            f"tile={cols}x{rows}:margin=10:padding=8:color=0x0A0A0C",
+            "-frames:v",
+            "1",
+            str(out_path),
+        ]
+        res = subprocess.run(tile_cmd, capture_output=True, text=True, timeout=60)
+        if res.returncode != 0 or not out_path.is_file():
+            raise RuntimeError(f"Contact sheet tiling failed: {res.stderr[-1000:]}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Generate 4x3 timestamped QA contact sheet and enforce strict video/audio quality gates."
+    )
+    parser.add_argument("input", help="Input video file to QA.")
+    parser.add_argument("--out", default="qa_sheet.png", help="Output contact sheet PNG path (default: qa_sheet.png).")
+    parser.add_argument("--min-mean-db", type=float, default=-60.0, help="Fail if mean_volume <= this dB (default: -60.0).")
+    parser.add_argument("--max-black-ratio", type=float, default=0.35, help="Fail if black frames ratio > this value (default: 0.35).")
+    parser.add_argument("--min-sheet-bytes", type=int, default=20480, help="Minimum contact sheet size in bytes (default: 20480).")
+    parser.add_argument("--json", action="store_true", help="Output structured JSON QA report.")
+    args = parser.parse_args()
+
+    media_path = pathlib.Path(args.input).expanduser().resolve()
+    if not media_path.is_file():
+        print(f"ERROR: Media file not found: {media_path}", file=sys.stderr)
+        return 1
+
+    out_path = pathlib.Path(args.out).expanduser().resolve()
+    failures: list[str] = []
+
     try:
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=60)
-        output = result.stdout + result.stderr
-        print(output.strip())
-        
-        # Parse mean_volume from output
-        match = re.search(r'mean_volume:\s*(-?\d+\.?\d*)\s*dB', output)
-        if not match:
-            print('WARNING: Could not parse mean_volume from volumedetect output')
-            return
-        
-        mean_volume = float(match.group(1))
-        print(f'Mean volume: {mean_volume} dB')
-        
-        if mean_volume <= silence_threshold_db:
-            print(f'FAIL: Audio too quiet (mean_volume={mean_volume} dB <= {silence_threshold_db} dB threshold)')
-            sys.exit(1)
-        else:
-            print(f'PASS: Audio level OK (mean_volume={mean_volume} dB > {silence_threshold_db} dB)')
-            
-    except Exception as e:
-        print(f'volumedetect failed: {e}')
-        sys.exit(1)
+        info = probe_file(media_path, allow_sd=True)
+    except Exception as exc:
+        print(f"[FAIL] ffprobe error: {exc}", file=sys.stderr)
+        return 1
 
-def main():
-    ap = argparse.ArgumentParser(description='Make contact sheet + volume QA')
-    ap.add_argument('input')
-    ap.add_argument('--out', default='contact.png')
-    ap.add_argument('--silence-threshold', type=float, default=-70.0,
-                    help='Fail if mean_volume <= this dB (default: -70)')
-    args = ap.parse_args()
-    contact_sheet(args.input, args.out)
-    volumedetect(args.input, args.silence_threshold)
-    sys.exit(0)
+    if info["duration"] <= 0:
+        failures.append(f"invalid duration: {info['duration']}s")
+    if not info["has_video"]:
+        failures.append("missing video stream")
+    elif info["pix_fmt"] != "yuv420p":
+        failures.append(f"non-yuv420p pix_fmt: {info['pix_fmt']}")
 
-if __name__ == '__main__':
-    main()
+    mean_db: float | None = None
+    max_db: float | None = None
+    if not info["has_audio"]:
+        failures.append("missing audio stream")
+    else:
+        try:
+            mean_db, max_db = measure_audio_volume(media_path)
+            if mean_db is None or mean_db <= args.min_mean_db:
+                failures.append(f"silent/inaudible audio: mean_volume={mean_db} dB (must be > {args.min_mean_db} dB)")
+        except Exception as exc:
+            failures.append(f"volumedetect failed: {exc}")
+
+    black_ratio = 0.0
+    if info["has_video"] and info["duration"] > 0:
+        try:
+            black_ratio = measure_black_ratio(media_path, info["duration"])
+            if black_ratio > args.max_black_ratio:
+                failures.append(
+                    f"excessive black frames: {black_ratio * 100:.1f}% > {args.max_black_ratio * 100:.1f}% limit"
+                )
+        except Exception as exc:
+            failures.append(f"blackdetect failed: {exc}")
+
+    sheet_bytes = 0
+    if info["has_video"] and info["duration"] > 0:
+        try:
+            generate_contact_sheet(media_path, out_path, info["duration"])
+            sheet_bytes = out_path.stat().st_size
+            if sheet_bytes < args.min_sheet_bytes:
+                failures.append(f"contact sheet too small: {sheet_bytes} bytes < {args.min_sheet_bytes}")
+        except Exception as exc:
+            failures.append(f"contact sheet generation failed: {exc}")
+
+    report: dict[str, Any] = {
+        "file": str(media_path),
+        "qa_sheet": str(out_path),
+        "qa_sheet_bytes": sheet_bytes,
+        "duration": info["duration"],
+        "resolution": f"{info['width']}x{info['height']}",
+        "pix_fmt": info["pix_fmt"],
+        "has_audio": info["has_audio"],
+        "mean_volume_db": mean_db,
+        "max_volume_db": max_db,
+        "black_ratio": round(black_ratio, 4),
+        "ok": len(failures) == 0,
+        "failures": failures,
+    }
+
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        tag = "PASS" if report["ok"] else "FAIL"
+        print(f"[{tag}] QA Sheet: {out_path} ({sheet_bytes / 1024:.1f} KB)")
+        print(
+            f"       {report['resolution']} | {report['pix_fmt']} | {report['duration']:.2f}s | "
+            f"mean_vol={mean_db} dB | max_vol={max_db} dB | black={black_ratio * 100:.1f}%"
+        )
+        for fail in failures:
+            print(f"       - {fail}", file=sys.stderr)
+
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

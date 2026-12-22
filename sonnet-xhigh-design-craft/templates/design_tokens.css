@@ -1,6 +1,111 @@
-:root {
-  --bg-primary: #0F1117;
-  --text-primary: #F8FAFC;
-  --accent-color: #3B82F6;
-  --safe-padding: 48px;
+/* ============================================================================
+ * antigravity-xhigh-skills v3 — Curated Production Design Tokens
+ * Zero purple-gradient AI slop. Three switchable editorial themes via [data-theme].
+ * ============================================================================ */
+
+:root,
+[data-theme="editorial-light"] {
+  --bg-canvas: #FAF9F6;
+  --bg-surface: #F2F0EA;
+  --bg-elevated: #FFFFFF;
+  --ink-primary: #111113;
+  --ink-muted: #4B4B52;
+  --ink-subtle: #66666E;
+  --border-hairline: #DEDBD2;
+  --border-strong: #111113;
+  --accent: #F4C430;
+  --accent-alt: #FF4D00;
+  --accent-ink: #111113;
+
+  --font-display: "Instrument Serif", "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --space-10: 80px;
+  --space-12: 96px;
+
+  --radius-none: 0px;
+  --radius-sm: 2px;
+  --tracking-display: -0.035em;
+  --tracking-mono: 0.1em;
+}
+
+[data-theme="monochrome"] {
+  --bg-canvas: #FFFFFF;
+  --bg-surface: #F4F4F5;
+  --bg-elevated: #FFFFFF;
+  --ink-primary: #0B0B0C;
+  --ink-muted: #3F3F46;
+  --ink-subtle: #52525B;
+  --border-hairline: #D4D4D8;
+  --border-strong: #0B0B0C;
+  --accent: #E63900;
+  --accent-alt: #0B0B0C;
+  --accent-ink: #FFFFFF;
+  --font-display: "Helvetica Neue", "Inter", Arial, sans-serif;
+}
+
+[data-theme="swiss-dark"] {
+  --bg-canvas: #0A0A0C;
+  --bg-surface: #141418;
+  --bg-elevated: #1A1A20;
+  --ink-primary: #F5F5F7;
+  --ink-muted: #A1A1AA;
+  --ink-subtle: #8C8C96;
+  --border-hairline: #26262E;
+  --border-strong: #F5F5F7;
+  --accent: #E5FF47;
+  --accent-alt: #FF5C1A;
+  --accent-ink: #0A0A0C;
+  --font-display: "Space Grotesk", "Syne", "Helvetica Neue", sans-serif;
+}
+
+/* Safe-Zone Utility Reference Classes */
+.safe-ig-portrait {
+  width: 1080px;
+  height: 1350px;
+  padding: 76px 76px 68px;
+  box-sizing: border-box;
+}
+
+.safe-ig-reel {
+  width: 1080px;
+  height: 1920px;
+  box-sizing: border-box;
+  /* Centered 4:5 profile grid safe crop spans y:285..1635 */
+}
+
+.safe-yt-thumb {
+  width: 1280px;
+  height: 720px;
+  padding: 56px 64px;
+  box-sizing: border-box;
+}
+
+.editorial-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--border-hairline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+.display-title {
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.02;
+  color: var(--ink-primary);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-mono);
+  font-weight: 700;
 }

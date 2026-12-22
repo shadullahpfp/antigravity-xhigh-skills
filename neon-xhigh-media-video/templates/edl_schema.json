@@ -1,25 +1,62 @@
 {
-  "version": "1.0",
-  "edl": [
+  "version": "3.0",
+  "source": "raw_footage.mp4",
+  "source_duration_s": 12.0,
+  "kept_duration_s": 9.4,
+  "removed_silence_s": 2.6,
+  "silence_params": {
+    "silence_db": -32.0,
+    "min_silence_s": 0.45,
+    "pad_s": 0.08
+  },
+  "scene_boundaries_s": [],
+  "segments": [
     {
-      "segment": 1,
+      "id": 1,
       "in": 0.0,
-      "out": 5.0,
-      "loudnorm": true,
-      "motion_overlay": {
-        "type": "remotion",
-        "overlay": "motion/hook.mjs",
-        "position": "top-left"
-      }
+      "out": 4.2,
+      "zoom": 1.0,
+      "label": "wide",
+      "transcript": "Opening hook segment"
+    },
+    {
+      "id": 2,
+      "in": 6.8,
+      "out": 12.0,
+      "zoom": 1.08,
+      "label": "punch-in",
+      "transcript": "Main insight after dead-air cut"
     }
   ],
+  "broll": [
+    {
+      "path": "assets/broll_demo.mp4",
+      "start": 2.5,
+      "end": 5.0,
+      "opacity": 1.0
+    }
+  ],
+  "logo": {
+    "path": "assets/logo.png",
+    "position": "top-right",
+    "scale_width_pct": 11
+  },
+  "music": {
+    "path": "assets/bed.mp3",
+    "gain_db": -20.0,
+    "ducking": true
+  },
   "output": {
+    "aspect": "9:16",
     "resolution": "1080x1920",
     "codec": "libx264",
     "crf": 17,
+    "preset": "medium",
     "pix_fmt": "yuv420p",
-    "audio": "aac",
-    "bitrate": "192k",
+    "fps": 30,
+    "audio_codec": "aac",
+    "audio_bitrate": "192k",
+    "loudnorm": "I=-14:TP=-1.5:LRA=11",
     "faststart": true
   }
 }
