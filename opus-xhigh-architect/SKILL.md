@@ -34,10 +34,13 @@ fi
 # 1. Map any codebase cleanly (JSON or Markdown; ignores .git, node_modules, .venv, dist, exports)
 python3 "$SKILL_DIR/scripts/repo_mapper.py" . --format md --out /tmp/repo_map.md
 
-# 2. Route a user request to the exact ordered skill chain and gates
-python3 "$SKILL_DIR/scripts/task_router.py" --task "<describe the goal>"
+# 2. Route a user request (with optional --ref / --template prepending ref_lock.py automatically)
+python3 "$SKILL_DIR/scripts/task_router.py" --task "<describe the goal>" --template editorial-grid
 
-# 3. Validate PLAN.md before writing implementation code
+# 3. Lock universal style DNA when any reference image/HTML/URL/preset is provided
+python3 "$SKILL_DIR/../scripts/ref_lock.py" --template editorial-grid --out style_lock.json --emit-css design_tokens.css
+
+# 4. Validate PLAN.md before writing implementation code
 python3 "$SKILL_DIR/scripts/spec_linter.py" PLAN.md
 ```
 

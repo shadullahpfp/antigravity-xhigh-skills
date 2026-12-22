@@ -1,9 +1,15 @@
 #!/usr/bin/env node
-// High-DPI HTML/CSS/SVG -> PNG graphic renderer with binary IHDR validation.
+// High-DPI HTML/CSS/SVG -> PNG graphic renderer with Universal Reference Lock & binary IHDR validation (v3.1).
 import { existsSync, mkdirSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { pathToFileURL } from 'url';
-import { loadPlaywright, verifyPngArtifact, waitForFontsAndPaint } from './_resolve_playwright.mjs';
+import {
+  buildStyleLockCss,
+  loadPlaywright,
+  resolveStyleLock,
+  verifyPngArtifact,
+  waitForFontsAndPaint,
+} from './_resolve_playwright.mjs';
 
 export const PRESETS = {
   'ig-portrait': { width: 1080, height: 1350, label: 'Instagram 4:5 Portrait Carousel' },
@@ -18,17 +24,19 @@ function printHelp() {
   console.log(`Usage: node render_graphic.mjs [options]
 
 Options:
-  --html <path>      Local HTML file to render (mutually exclusive with --url)
-  --url <url>        HTTP/HTTPS URL to render (mutually exclusive with --html)
-  --out <png>        Output PNG path (required)
-  --preset <name>    Canvas preset: ${Object.keys(PRESETS).join(' | ')} (default: ig-portrait)
-  --scale <1|2|3>    Device scale factor (default: 2)
-  --wait-fonts       Wait explicitly for document.fonts.ready (timeout-safe offline)
-  --min-bytes <n>    Minimum PNG byte size threshold (default: 20480)
-  --help, -h         Show this help and exit
+  --html <path>         Local HTML file to render (mutually exclusive with --url)
+  --url <url>           HTTP/HTTPS URL to render (mutually exclusive with --html)
+  --out <png>           Output PNG path (required)
+  --preset <name>       Canvas preset: ${Object.keys(PRESETS).join(' | ')} (default: ig-portrait)
+  --scale <1|2|3>       Device scale factor (default: 2)
+  --ref <path|url>      Universal reference (image, HTML, CSS, URL, dir, or style_lock.json)
+  --template <preset>   Preset kit name: editorial-grid | swiss-dark | bold-magazine | clean-saas
+  --wait-fonts          Wait explicitly for document.fonts.ready (timeout-safe offline)
+  --min-bytes <n>       Minimum PNG byte size threshold (default: 20480)
+  --help, -h            Show this help and exit
 
 Validates binary PNG IHDR signature, exact pixel dimensions (width*scale x height*scale),
-and file size > 20KB. Automatically resolves Playwright from cwd, SKILL_DIR, .xhigh_origin, or NODE_PATH.`);
+and file size > 20KB. Automatically resolves Playwright and injects locked design_tokens.css.`);
 }
 
 export function parseArgs(argv) {
@@ -38,6 +46,8 @@ export function parseArgs(argv) {
     out: null,
     preset: 'ig-portrait',
     scale: 2,
+    ref: null,
+    template: null,
     waitFonts: false,
     minBytes: 20480,
     help: false,
@@ -50,6 +60,8 @@ export function parseArgs(argv) {
     else if (a === '--out') opts.out = argv[++i] || null;
     else if (a === '--preset') opts.preset = argv[++i] || '';
     else if (a === '--scale') opts.scale = Number(argv[++i]);
+    else if (a === '--ref') opts.ref = argv[++i] || null;
+    else if (a === '--template') opts.template = argv[++i] || null;
     else if (a === '--wait-fonts') opts.waitFonts = true;
     else if (a === '--min-bytes') opts.minBytes = Number(argv[++i]);
     else throw new Error(`Unknown flag: ${a}`);
@@ -69,6 +81,9 @@ export async function renderGraphic(opts) {
   if (Boolean(opts.html) === Boolean(opts.url)) {
     throw new Error('Provide exactly one of --html <path> or --url <url>');
   }
+  if (opts.ref && opts.template) {
+    throw new Error('Use either --ref or --template, not both');
+  }
 
   let targetUrl = opts.url;
   if (opts.html) {
@@ -79,6 +94,7 @@ export async function renderGraphic(opts) {
     targetUrl = pathToFileURL(absHtml).href;
   }
 
+  const styleBundle = resolveStyleLock({ ref: opts.ref, template: opts.template });
   const outPath = resolve(opts.out);
   mkdirSync(dirname(outPath), { recursive: true });
 
@@ -95,6 +111,9 @@ export async function renderGraphic(opts) {
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
 
     await page.goto(targetUrl, { waitUntil: 'load', timeout: 25000 });
+    if (styleBundle) {
+      await page.addStyleTag({ content: buildStyleLockCss(styleBundle.lock) });
+    }
     await waitForFontsAndPaint(page, opts.waitFonts || true);
 
     await page.screenshot({
@@ -113,7 +132,13 @@ export async function renderGraphic(opts) {
   const expectedW = size.width * opts.scale;
   const expectedH = size.height * opts.scale;
   const info = verifyPngArtifact(outPath, expectedW, expectedH, opts.minBytes);
-  return { outPath, preset: opts.preset, scale: opts.scale, ...info };
+  return {
+    outPath,
+    preset: opts.preset,
+    scale: opts.scale,
+    styleLocked: styleBundle ? `${styleBundle.lock.source_type}:${styleBundle.lock.source_ref}` : null,
+    ...info,
+  };
 }
 
 async function main() {
@@ -124,8 +149,9 @@ async function main() {
   }
   const result = await renderGraphic(opts);
   const kb = (result.bytes / 1024).toFixed(1);
+  const lockNote = result.styleLocked ? ` [lock=${result.styleLocked}]` : '';
   console.log(
-    `[PASS] Rendered ${result.preset} @${result.scale}x -> ${result.outPath} (${result.width}x${result.height}px, ${kb} KB)`
+    `[PASS] Rendered ${result.preset} @${result.scale}x${lockNote} -> ${result.outPath} (${result.width}x${result.height}px, ${kb} KB)`
   );
 }
 

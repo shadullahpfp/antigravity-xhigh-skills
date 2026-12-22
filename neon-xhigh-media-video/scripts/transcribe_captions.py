@@ -133,7 +133,55 @@ def chunk_words(words: list[dict[str, Any]], max_words: int, max_gap: float = 0.
     return groups
 
 
-def build_ass(words: list[dict[str, Any]], aspect: str, max_words: int, highlight_hex: str) -> str:
+def rgb_hex_to_ass_bgr(hex_color: str, fallback: str = "30C4F4") -> str:
+    s = (hex_color or "").strip().lstrip("#")
+    if len(s) == 6 and all(c in "0123456789abcdefABCDEF" for c in s):
+        rr, gg, bb = s[0:2], s[2:4], s[4:6]
+        return f"{bb}{gg}{rr}".upper()
+    return fallback
+
+
+def load_style_lock_caption_cfg(style_lock_path: str | None, template: str | None) -> dict[str, str]:
+    if not style_lock_path and not template:
+        return {}
+    if style_lock_path:
+        p = pathlib.Path(style_lock_path).expanduser().resolve()
+        if not p.is_file():
+            raise RuntimeError(f"style_lock.json not found: {p}")
+        lock = json.loads(p.read_text(encoding="utf-8"))
+    else:
+        import subprocess
+        import tempfile
+        candidates = [
+            pathlib.Path.cwd() / ".agents" / "skills" / "scripts" / "ref_lock.py",
+            SKILL_DIR.parent / "scripts" / "ref_lock.py",
+        ]
+        ref_lock_py = next((c for c in candidates if c.is_file()), None)
+        if not ref_lock_py:
+            raise RuntimeError("scripts/ref_lock.py not found to resolve --template")
+        with tempfile.TemporaryDirectory(prefix="xhigh_cap_lock_") as td:
+            out_json = pathlib.Path(td) / "style_lock.json"
+            subprocess.run([sys.executable, str(ref_lock_py), "--template", str(template), "--out", str(out_json)], check=True, capture_output=True)
+            lock = json.loads(out_json.read_text(encoding="utf-8"))
+
+    vs = lock.get("video_sync", {}) or {}
+    pal = lock.get("palette", {}) or {}
+    return {
+        "font": str(vs.get("caption_font") or "Helvetica Neue"),
+        "primary_bgr": rgb_hex_to_ass_bgr(str(vs.get("caption_primary_hex") or "#FFFFFF"), "FFFFFF"),
+        "highlight_bgr": rgb_hex_to_ass_bgr(str(vs.get("caption_highlight_hex") or pal.get("accent") or "#F4C430"), "30C4F4"),
+        "source_ref": str(lock.get("source_ref") or ""),
+    }
+
+
+def build_ass(
+    words: list[dict[str, Any]],
+    aspect: str,
+    max_words: int,
+    highlight_bgr: str,
+    primary_bgr: str = "FFFFFF",
+    font_name: str = "Helvetica Neue",
+) -> str:
     if aspect == "9:16":
         play_x, play_y = 1080, 1920
         font_size = 70
@@ -154,7 +202,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Helvetica Neue,{font_size},&H00FFFFFF,&H00FFFFFF,&H000A0A0C,&H80000000,-1,0,0,0,100,100,0,0,1,{outline},2,2,{margin_l},{margin_r},{margin_v},1
+Style: Default,{font_name},{font_size},&H00{primary_bgr},&H00{primary_bgr},&H000A0A0C,&H80000000,-1,0,0,0,100,100,0,0,1,{outline},2,2,{margin_l},{margin_r},{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -163,14 +211,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     for group in chunk_words(words, max_words=max(1, min(6, max_words))):
         for idx, active in enumerate(group):
             t_start = format_ass_time(active["start"])
-            # Keep active highlight until next word starts (avoids flicker)
             end_val = group[idx + 1]["start"] if idx + 1 < len(group) else active["end"] + 0.12
             t_end = format_ass_time(max(end_val, active["start"] + 0.08))
             tokens = []
             for j, token in enumerate(group):
                 safe = ass_escape(token["word"]).upper()
                 if j == idx:
-                    tokens.append(f"{{\\c&H00{highlight_hex}&\\fscx108\\fscy108}}{safe}{{\\c&H00FFFFFF&\\fscx100\\fscy100}}")
+                    tokens.append(f"{{\\c&H00{highlight_bgr}&\\fscx108\\fscy108}}{safe}{{\\c&H00{primary_bgr}&\\fscx100\\fscy100}}")
                 else:
                     tokens.append(safe)
             lines.append(f"Dialogue: 0,{t_start},{t_end},Default,,0,0,0,,{' '.join(tokens)}")
@@ -217,10 +264,22 @@ def main() -> int:
     parser.add_argument("--max-words", type=int, default=4, help="Max words displayed per caption line (default: 4).")
     parser.add_argument(
         "--highlight-bgr",
-        default="30C4F4",
-        help="Active-word ASS BGR hex color (default: 30C4F4 = editorial gold #F4C430).",
+        default=None,
+        help="Active-word ASS BGR hex color (overrides style_lock.json; default: 30C4F4).",
     )
+    parser.add_argument("--style-lock", default=None, help="Path to style_lock.json to sync caption font & highlight color.")
+    parser.add_argument("--template", default=None, help="Preset kit name: editorial-grid | swiss-dark | bold-magazine | clean-saas.")
     args = parser.parse_args()
+
+    if args.style_lock and args.template:
+        print("ERROR: Use either --style-lock or --template, not both.", file=sys.stderr)
+        return 1
+
+    try:
+        cap_style = load_style_lock_caption_cfg(args.style_lock, args.template)
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
 
     out_dir = pathlib.Path(args.out_dir).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -250,10 +309,15 @@ def main() -> int:
     words_out = out_dir / "words.json"
     ass_out = out_dir / "captions.ass"
 
+    hl_bgr = (args.highlight_bgr.upper().lstrip("#") if args.highlight_bgr else cap_style.get("highlight_bgr", "30C4F4"))
+    pr_bgr = cap_style.get("primary_bgr", "FFFFFF")
+    font_name = cap_style.get("font", "Helvetica Neue")
+
     words_out.write_text(
         json.dumps(
             {
                 "aspect": args.aspect,
+                "style_lock_ref": cap_style.get("source_ref") or None,
                 "raw_word_count": len(raw_words),
                 "clean_word_count": len(clean_words),
                 "hallucinations_removed": removed_count,
@@ -264,11 +328,12 @@ def main() -> int:
         encoding="utf-8",
     )
     ass_out.write_text(
-        build_ass(clean_words, args.aspect, args.max_words, args.highlight_bgr.upper().lstrip("#")),
+        build_ass(clean_words, args.aspect, args.max_words, hl_bgr, primary_bgr=pr_bgr, font_name=font_name),
         encoding="utf-8",
     )
-    print(f"[PASS] Wrote {words_out} ({len(clean_words)} clean words, {removed_count} hallucinations stripped)")
-    print(f"[PASS] Wrote {ass_out} (aspect={args.aspect}, max_words={args.max_words})")
+    lock_note = f", style_lock={cap_style['source_ref']}" if cap_style.get("source_ref") else ""
+    print(f"[PASS] Wrote {words_out} ({len(clean_words)} clean words, {removed_count} hallucinations stripped{lock_note})")
+    print(f"[PASS] Wrote {ass_out} (aspect={args.aspect}, max_words={args.max_words}, hl_bgr={hl_bgr})")
     return 0
 
 

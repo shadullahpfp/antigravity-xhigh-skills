@@ -1,39 +1,32 @@
-// Shared Playwright resolver & binary PNG IHDR validator for sonnet-xhigh-design-craft v3.
+// Shared Playwright resolver, style_lock loader, and binary PNG IHDR validator (v3.1).
 import { createRequire } from 'module';
-import { existsSync, readFileSync, realpathSync } from 'fs';
-import { dirname, join, resolve, delimiter } from 'path';
+import { execFileSync } from 'child_process';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { delimiter, dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import os from 'os';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-export function collectNodeModuleSearchPaths() {
-  const candidates = [];
+export function collectOriginRoots() {
+  const roots = [];
   const add = (p) => {
-    if (p && existsSync(p) && !candidates.includes(p)) {
-      candidates.push(p);
-    }
+    if (p && existsSync(p) && !roots.includes(p)) roots.push(p);
   };
-
-  // (a) Current project node_modules
-  add(resolve(process.cwd(), 'node_modules'));
-
-  // (b) Skill dir & parent repo node_modules (handles symlinks cleanly)
   const realHere = (() => {
     try { return realpathSync(__dirname); } catch { return __dirname; }
   })();
   for (const base of [__dirname, realHere]) {
     let cur = base;
     for (let i = 0; i < 6; i++) {
-      add(join(cur, 'node_modules'));
+      add(cur);
       const parent = dirname(cur);
       if (parent === cur) break;
       cur = parent;
     }
   }
-
-  // (c) .xhigh_origin pointer files
   const originFiles = [
     resolve(process.cwd(), '.agents/skills/.xhigh_origin'),
     resolve(__dirname, '../../.xhigh_origin'),
@@ -44,30 +37,33 @@ export function collectNodeModuleSearchPaths() {
     if (existsSync(originFile)) {
       try {
         const originRoot = readFileSync(originFile, 'utf8').trim();
-        if (originRoot) {
-          add(join(originRoot, 'node_modules'));
-        }
+        if (originRoot) add(originRoot);
       } catch {
-        // Ignore unreadable pointer and continue search
+        // Ignore unreadable pointer and continue
       }
     }
   }
+  return roots;
+}
 
-  // (d) Global NODE_PATH entries
-  if (process.env.NODE_PATH) {
-    for (const seg of process.env.NODE_PATH.split(delimiter)) {
-      add(seg.trim());
-    }
+export function collectNodeModuleSearchPaths() {
+  const candidates = [];
+  const add = (p) => {
+    if (p && existsSync(p) && !candidates.includes(p)) candidates.push(p);
+  };
+  add(resolve(process.cwd(), 'node_modules'));
+  for (const root of collectOriginRoots()) {
+    add(join(root, 'node_modules'));
   }
-
+  if (process.env.NODE_PATH) {
+    for (const seg of process.env.NODE_PATH.split(delimiter)) add(seg.trim());
+  }
   return candidates;
 }
 
 export function loadPlaywright() {
   const req = createRequire(import.meta.url);
-  const paths = collectNodeModuleSearchPaths();
-
-  for (const base of paths) {
+  for (const base of collectNodeModuleSearchPaths()) {
     try {
       const resolved = req.resolve('playwright', { paths: [base] });
       return req(resolved);
@@ -75,7 +71,6 @@ export function loadPlaywright() {
       // Try next candidate
     }
   }
-
   try {
     return req('playwright');
   } catch (err) {
@@ -85,6 +80,76 @@ export function loadPlaywright() {
       `Original error: ${err.message}`
     );
   }
+}
+
+export function findRefLockScript() {
+  const candidates = [
+    resolve(process.cwd(), '.agents/skills/scripts/ref_lock.py'),
+    ...collectOriginRoots().map((r) => join(r, 'scripts/ref_lock.py')),
+  ];
+  for (const c of candidates) {
+    if (existsSync(c)) return c;
+  }
+  return null;
+}
+
+export function resolveStyleLock({ ref = null, template = null } = {}) {
+  if (!ref && !template) return null;
+
+  // Fast path: direct style_lock.json path
+  if (ref && ref.endsWith('.json') && existsSync(resolve(ref))) {
+    const absJson = resolve(ref);
+    const lock = JSON.parse(readFileSync(absJson, 'utf8'));
+    if (lock && lock.palette && lock.typography) {
+      return { lock, css: buildStyleLockCss(lock) };
+    }
+  }
+
+  const refLockPy = findRefLockScript();
+  if (!refLockPy) {
+    throw new Error('scripts/ref_lock.py not found to resolve --ref/--template.');
+  }
+
+  const tmpDir = mkdtempSync(join(tmpdir(), 'xhigh_lock_'));
+  const lockJson = join(tmpDir, 'style_lock.json');
+  const tokensCss = join(tmpDir, 'design_tokens.css');
+  try {
+    const pyArgs = [refLockPy];
+    if (template) pyArgs.push('--template', template);
+    else pyArgs.push('--ref', ref);
+    pyArgs.push('--out', lockJson, '--emit-css', tokensCss);
+    execFileSync('python3', pyArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const lock = JSON.parse(readFileSync(lockJson, 'utf8'));
+    const css = readFileSync(tokensCss, 'utf8');
+    return { lock, css };
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+export function buildStyleLockCss(lock) {
+  const p = lock.palette || {};
+  const t = lock.typography || {};
+  const l = lock.layout || {};
+  const elevated = lock.theme_mode === 'dark' ? (p.surface || '#141418') : '#FFFFFF';
+  return `:root {
+  --bg-canvas: ${p.bg || '#FAF9F6'} !important;
+  --bg-surface: ${p.surface || '#F2F0EA'} !important;
+  --bg-elevated: ${elevated} !important;
+  --ink-primary: ${p.ink || '#111113'} !important;
+  --ink-muted: ${p.muted || '#4B4B52'} !important;
+  --accent: ${p.accent || '#F4C430'} !important;
+  --accent-pill-bg: ${p.accent || '#F4C430'} !important;
+  --accent-ink: ${p.accent_ink || '#111113'} !important;
+  --accent-text-safe: ${p.accent_text_safe || p.ink || '#111113'} !important;
+  --border-hairline: ${p.border || '#DEDBD2'} !important;
+  --border-strong: ${p.ink || '#111113'} !important;
+  --font-display: ${t.display || 'Georgia, serif'} !important;
+  --font-sans: ${t.body || '-apple-system, BlinkMacSystemFont, sans-serif'} !important;
+  --font-mono: ${t.mono || 'monospace'} !important;
+  --tracking-display: ${t.headline_tracking || '-0.035em'} !important;
+  --radius-base: ${l.border_radius || '0px'} !important;
+}`;
 }
 
 export function verifyPngArtifact(filePath, expectedWidth, expectedHeight, minBytes = 20480) {

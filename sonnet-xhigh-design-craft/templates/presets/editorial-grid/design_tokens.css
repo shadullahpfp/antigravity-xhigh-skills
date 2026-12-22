@@ -1,0 +1,18 @@
+:root {
+  --bg-canvas: #FAF9F6;
+  --bg-surface: #F2F0EA;
+  --bg-elevated: #FFFFFF;
+  --ink-primary: #111113;
+  --ink-muted: #4B4B52;
+  --accent: #F4C430;
+  --accent-pill-bg: #F4C430;
+  --accent-ink: #111113;
+  --accent-text-safe: #8E6D08;
+  --border-hairline: #DEDBD2;
+  --border-strong: #111113;
+  --font-display: "Instrument Serif", "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --tracking-display: -0.035em;
+  --radius-base: 0px;
+}

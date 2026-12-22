@@ -150,6 +150,19 @@ def lint_plan(text: str) -> dict[str, Any]:
             required=False,
         )
 
+    # 3b. Optional Reference Fidelity Contract (checked if --ref / Reference Fidelity section present)
+    ref_body = find_section_body(sections, (r"reference fidelity", r"style lock"))
+    if ref_body or re.search(r"\bstyle_lock\.json\b|--ref\b", low_full):
+        ok_ref = bool(ref_body and ("style_lock" in ref_body.lower() or "wcag" in ref_body.lower() or "ref_lock" in ref_body.lower()))
+        add(
+            "reference_fidelity_contract",
+            ok_ref,
+            "reference fidelity contract locked to style_lock.json / WCAG"
+            if ok_ref
+            else "plan references --ref or style_lock.json but lacks substantive Reference Fidelity Contract section",
+            required=bool(ref_body),
+        )
+
     # 4. >= 5 Failure Modes with Mitigations
     fm_body = find_section_body(sections, (r"failure mode", r"risk", r"edge case", r"mitigation"))
     fm_count = count_failure_modes(fm_body)

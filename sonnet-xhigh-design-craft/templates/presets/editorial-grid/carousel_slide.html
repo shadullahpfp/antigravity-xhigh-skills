@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Editorial Grid Preset — 1080x1350 Carousel Slide</title>
+  <link rel="stylesheet" href="./design_tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 1080px; height: 1350px; overflow: hidden;
+      background: var(--bg-canvas); color: var(--ink-primary); font-family: var(--font-sans);
+    }
+    .frame {
+      position: relative; width: 1080px; height: 1350px; padding: 76px 76px 68px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      background-image:
+        linear-gradient(to right, rgba(222,219,210,0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(222,219,210,0.45) 1px, transparent 1px);
+      background-size: 90px 90px;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 2.5px solid var(--border-strong); padding-bottom: 24px;
+    }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 14px;
+      font-family: var(--font-mono); font-size: 20px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+    }
+    .sq { width: 16px; height: 16px; background: var(--accent-pill-bg); border: 2px solid var(--border-strong); }
+    .counter {
+      font-family: var(--font-mono); font-size: 20px; font-weight: 700;
+      padding: 8px 18px; background: var(--accent-pill-bg); color: var(--accent-ink);
+      border: 2px solid var(--border-strong);
+    }
+    main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 36px 0; }
+    h1 {
+      margin: 0; font-family: var(--font-display); font-size: 96px; line-height: 1.02;
+      letter-spacing: var(--tracking-display); font-weight: 700; color: var(--ink-primary);
+    }
+    .pill-hl { background: var(--accent-pill-bg); color: var(--accent-ink); padding: 0 14px 4px; }
+    p.lead { margin: 34px 0 0; font-size: 31px; line-height: 1.48; color: var(--ink-muted); max-width: 860px; }
+    .card {
+      margin-top: 46px; background: var(--bg-elevated); border: 2px solid var(--border-strong); padding: 30px 32px;
+    }
+    .card-top {
+      display: flex; justify-content: space-between; margin-bottom: 18px;
+      font-family: var(--font-mono); font-size: 16px; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted);
+    }
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+      margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--border-hairline);
+    }
+    .s-val { font-family: var(--font-display); font-size: 46px; font-weight: 700; line-height: 1.05; color: var(--ink-primary); }
+    .s-lbl { margin-top: 8px; font-family: var(--font-mono); font-size: 15px; color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+    footer {
+      border-top: 1.5px solid var(--border-strong); padding-top: 22px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 18px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-primary);
+    }
+    .cta { padding: 9px 18px; background: var(--ink-primary); color: #FFFFFF; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <header>
+      <span class="kicker"><span class="sq"></span>Editorial Grid System</span>
+      <span class="counter">01 / 06</span>
+    </header>
+    <main>
+      <h1>One reference.<br><span class="pill-hl">Every asset</span> locked.</h1>
+      <p class="lead">
+        Extract typography, WCAG-safe accent contrast, grid rhythm, and caption colors once into
+        style_lock.json — then ship cohesive carousels, sites, and reels.
+      </p>
+      <section class="card">
+        <div class="card-top">
+          <span>FIG 01 · UNIVERSAL STYLE LOCK</span>
+          <span style="color:var(--accent-text-safe);">WCAG AA SAFE</span>
+        </div>
+        <svg viewBox="0 0 860 150" width="100%" height="150" role="img" aria-label="Universal reference lock flow diagram">
+          <rect x="8" y="20" width="210" height="110" fill="#F2F0EA" stroke="#111113" stroke-width="2"/>
+          <text x="113" y="66" text-anchor="middle" font-family="monospace" font-size="18" font-weight="700" fill="#111113">REF / PRESET</text>
+          <text x="113" y="98" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#4B4B52">Image · HTML · URL</text>
+
+          <line x1="218" y1="75" x2="314" y2="75" stroke="#111113" stroke-width="2.5"/>
+          <polygon points="306,68 320,75 306,82" fill="#111113"/>
+
+          <rect x="324" y="20" width="212" height="110" fill="#F4C430" stroke="#111113" stroke-width="2"/>
+          <text x="430" y="66" text-anchor="middle" font-family="monospace" font-size="18" font-weight="700" fill="#111113">style_lock.json</text>
+          <text x="430" y="98" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#111113">Tokens + Video Sync</text>
+
+          <line x1="536" y1="75" x2="632" y2="75" stroke="#111113" stroke-width="2.5"/>
+          <polygon points="624,68 638,75 624,82" fill="#111113"/>
+
+          <rect x="642" y="20" width="210" height="110" fill="#111113" stroke="#111113" stroke-width="2"/>
+          <text x="747" y="66" text-anchor="middle" font-family="monospace" font-size="18" font-weight="700" fill="#FFFFFF">ALL OUTPUTS</text>
+          <text x="747" y="98" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#DEDBD2">Web · Slide · Video</text>
+        </svg>
+        <div class="stats">
+          <div><div class="s-val">4.5:1</div><div class="s-lbl">Min Text Contrast</div></div>
+          <div><div class="s-val">0 px</div><div class="s-lbl">SVG Box Overflow</div></div>
+          <div><div class="s-val">4 Kits</div><div class="s-lbl">Built-in Presets</div></div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <span>@ANTIGRAVITY.STUDIO</span>
+      <span class="cta">SWIPE →</span>
+    </footer>
+  </div>
+</body>
+</html>

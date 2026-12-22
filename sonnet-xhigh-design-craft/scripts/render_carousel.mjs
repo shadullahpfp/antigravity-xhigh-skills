@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// Batch carousel renderer: renders a directory of HTML slides OR a deck.json
-// at @2x/@3x PNG, validates every PNG's IHDR dimensions & size > 20KB, and builds
-// a clean editorial preview.html contact sheet gallery.
+// Batch carousel renderer with Universal Reference Lock (--ref / --template) and preview.html contact sheet (v3.1).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 import { basename, dirname, extname, join, resolve } from 'path';
-import { fileURLToPath, pathToFileURL } from 'url';
-import { loadPlaywright, verifyPngArtifact, waitForFontsAndPaint } from './_resolve_playwright.mjs';
+import { pathToFileURL } from 'url';
+import {
+  buildStyleLockCss,
+  loadPlaywright,
+  resolveStyleLock,
+  verifyPngArtifact,
+  waitForFontsAndPaint,
+} from './_resolve_playwright.mjs';
 import { PRESETS } from './render_graphic.mjs';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 
 function printHelp() {
   console.log(`Usage: node render_carousel.mjs [options]
@@ -18,12 +19,14 @@ Options:
   --slides-dir <dir>    Directory containing ordered *.html slide files
   --deck <deck.json>    JSON deck file: { "slides": ["s1.html", ...] } OR structured slide objects
   --out-dir <dir>       Output directory for rendered PNGs + preview.html (required)
-  --preset <name>       Preset: ${Object.keys(PRESETS).join(' | ')} (default: ig-portrait)
+  --preset <name>       Canvas preset: ${Object.keys(PRESETS).join(' | ')} (default: ig-portrait)
   --scale <1|2|3>       Device scale factor (default: 2)
+  --ref <path|url>      Universal reference (image, HTML, CSS, URL, dir, or style_lock.json)
+  --template <preset>   Preset kit name: editorial-grid | swiss-dark | bold-magazine | clean-saas
   --min-bytes <n>       Minimum byte size per PNG (default: 20480)
   --help, -h            Show this help and exit
 
-Validates every exported slide PNG (> 20KB, exact pixel dimensions) and generates preview.html.`);
+Locks palette, typography, and WCAG-safe accents across every slide and generates preview.html.`);
 }
 
 function escapeHtml(value) {
@@ -35,31 +38,62 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-function buildHtmlFromSlideObject(slide, index, total, preset) {
-  const theme = slide.theme || 'editorial-light';
+function buildHtmlFromSlideObject(slide, index, total, preset, lockedStyle) {
   const counter = `${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
   const kicker = escapeHtml(slide.kicker || 'STUDIO BRIEF');
   const title = escapeHtml(slide.title || `Slide ${index + 1}`);
   const body = escapeHtml(slide.body || '');
   const metric = escapeHtml(slide.metric || counter);
   const metricLabel = escapeHtml(slide.metricLabel || 'SPEC INDEX');
-  const footer = escapeHtml(slide.footer || 'ANTIGRAVITY STUDIO V3');
-  const isDark = theme === 'swiss-dark';
-  const isMono = theme === 'monochrome';
-  const bg = isDark ? '#0A0A0C' : isMono ? '#FFFFFF' : '#FAF9F6';
-  const fg = isDark ? '#F5F5F7' : '#111113';
-  const muted = isDark ? '#A1A1AA' : '#4B4B52';
-  const surface = isDark ? '#141418' : isMono ? '#F4F4F5' : '#F2F0EA';
-  const border = isDark ? '#26262E' : isMono ? '#111111' : '#DEDBD2';
-  const accent = isDark ? '#E5FF47' : isMono ? '#E63900' : '#F4C430';
-  const accentInk = isMono ? '#FFFFFF' : '#111113';
-  const bullets = Array.isArray(slide.bullets) ? slide.bullets : [];
+  const footer = escapeHtml(slide.footer || 'ANTIGRAVITY STUDIO V3.1');
 
+  let bg, fg, muted, surface, border, accent, accentInk, accentTextSafe, fontDisplay, fontBody, fontMono, radius, showGrid;
+  if (lockedStyle && !slide.theme) {
+    const p = lockedStyle.palette;
+    const t = lockedStyle.typography;
+    const l = lockedStyle.layout;
+    bg = p.bg;
+    fg = p.ink;
+    muted = p.muted;
+    surface = p.surface;
+    border = p.border;
+    accent = p.accent;
+    accentInk = p.accent_ink;
+    accentTextSafe = p.accent_text_safe || p.ink;
+    fontDisplay = t.display;
+    fontBody = t.body;
+    fontMono = t.mono;
+    radius = l.border_radius || '0px';
+    showGrid = l.grid_overlay !== false;
+  } else {
+    const theme = slide.theme || (lockedStyle ? lockedStyle.theme_mode : 'editorial-light');
+    const isDark = theme === 'swiss-dark' || theme === 'dark';
+    const isMono = theme === 'monochrome' || theme === 'bold-magazine';
+    bg = isDark ? '#0A0A0C' : isMono ? '#FFFFFF' : '#FAF9F6';
+    fg = isDark ? '#F5F5F7' : '#111113';
+    muted = isDark ? '#A1A1AA' : '#4B4B52';
+    surface = isDark ? '#141418' : isMono ? '#F4F4F5' : '#F2F0EA';
+    border = isDark ? '#26262E' : isMono ? '#111111' : '#DEDBD2';
+    accent = isDark ? '#E5FF47' : isMono ? '#E63900' : '#F4C430';
+    accentInk = isMono ? '#FFFFFF' : '#111113';
+    accentTextSafe = isDark ? '#E5FF47' : isMono ? '#C73000' : '#8E6D08';
+    fontDisplay = "Georgia, 'Times New Roman', serif";
+    fontBody = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Inter, sans-serif";
+    fontMono = "'SFMono-Regular', Menlo, monospace";
+    radius = '0px';
+    showGrid = !isMono;
+  }
+
+  const gridStyle = showGrid
+    ? `background-image:linear-gradient(${border} 1px,transparent 1px),linear-gradient(90deg,${border} 1px,transparent 1px);background-size:90px 90px;background-position:-1px -1px;`
+    : '';
+
+  const bullets = Array.isArray(slide.bullets) ? slide.bullets : [];
   const bulletMarkup = bullets.length
     ? `<ul style="list-style:none;padding:0;margin:32px 0 0;display:grid;gap:18px;">${bullets
         .map(
           (b, bi) =>
-            `<li style="display:flex;gap:18px;align-items:baseline;border-top:1px solid ${border};padding-top:18px;font-size:28px;line-height:1.35;"><span style="font-family:monospace;font-size:20px;color:${muted};">0${bi + 1}</span><span>${escapeHtml(b)}</span></li>`
+            `<li style="display:flex;gap:18px;align-items:baseline;border-top:1px solid ${border};padding-top:18px;font-size:28px;line-height:1.35;color:${fg};"><span style="font-family:${fontMono};font-size:20px;color:${accentTextSafe};font-weight:700;">0${bi + 1}</span><span>${escapeHtml(b)}</span></li>`
         )
         .join('')}</ul>`
     : '';
@@ -67,24 +101,24 @@ function buildHtmlFromSlideObject(slide, index, total, preset) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>${title}</title></head>
-<body style="margin:0;padding:0;width:${preset.width}px;height:${preset.height}px;overflow:hidden;background:${bg};color:${fg};font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Inter,sans-serif;box-sizing:border-box;">
-  <div style="position:relative;width:100%;height:100%;padding:76px 76px 68px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;background-image:linear-gradient(${border} 1px,transparent 1px),linear-gradient(90deg,${border} 1px,transparent 1px);background-size:90px 90px;background-position:-1px -1px;">
-    <div style="position:absolute;inset:0;background:${bg};opacity:0.78;pointer-events:none;"></div>
+<body style="margin:0;padding:0;width:${preset.width}px;height:${preset.height}px;overflow:hidden;background:${bg};color:${fg};font-family:${fontBody};box-sizing:border-box;">
+  <div style="position:relative;width:100%;height:100%;padding:76px 76px 68px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;${gridStyle}">
+    <div style="position:absolute;inset:0;background:${bg};opacity:${showGrid ? '0.68' : '0'};pointer-events:none;"></div>
     <header style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ${fg};padding-bottom:24px;">
-      <span style="display:inline-flex;align-items:center;gap:12px;font-family:'SFMono-Regular',Menlo,monospace;font-size:20px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;">
+      <span style="display:inline-flex;align-items:center;gap:12px;font-family:${fontMono};font-size:20px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${fg};">
         <span style="display:inline-block;width:14px;height:14px;background:${accent};border:1px solid ${fg};"></span>
         ${kicker}
       </span>
-      <span style="font-family:'SFMono-Regular',Menlo,monospace;font-size:20px;font-weight:700;padding:8px 16px;background:${accent};color:${accentInk};border:1px solid ${fg};">${counter}</span>
+      <span style="font-family:${fontMono};font-size:20px;font-weight:700;padding:8px 16px;background:${accent};color:${accentInk};border:1px solid ${fg};border-radius:${radius};">${counter}</span>
     </header>
     <main style="position:relative;z-index:2;flex:1;display:flex;flex-direction:column;justify-content:center;padding:48px 0;">
-      <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:88px;line-height:1.02;letter-spacing:-0.03em;font-weight:700;max-width:920px;">${title}</h1>
+      <h1 style="margin:0;font-family:${fontDisplay};font-size:88px;line-height:1.02;letter-spacing:-0.03em;font-weight:700;max-width:920px;color:${fg};">${title}</h1>
       ${body ? `<p style="margin:34px 0 0;font-size:32px;line-height:1.45;color:${muted};max-width:860px;">${body}</p>` : ''}
       ${bulletMarkup}
-      <div style="margin-top:52px;padding:30px 36px;background:${surface};border:1px solid ${border};display:flex;align-items:center;justify-content:space-between;">
+      <div style="margin-top:52px;padding:30px 36px;background:${surface};border:1.5px solid ${border};border-radius:${radius};display:flex;align-items:center;justify-content:space-between;">
         <div>
-          <div style="font-family:'SFMono-Regular',Menlo,monospace;font-size:16px;letter-spacing:0.14em;color:${muted};text-transform:uppercase;">${metricLabel}</div>
-          <div style="margin-top:6px;font-size:52px;font-weight:800;letter-spacing:-0.03em;">${metric}</div>
+          <div style="font-family:${fontMono};font-size:16px;letter-spacing:0.14em;color:${muted};text-transform:uppercase;">${metricLabel}</div>
+          <div style="margin-top:6px;font-size:52px;font-weight:800;letter-spacing:-0.03em;color:${fg};">${metric}</div>
         </div>
         <svg width="240" height="84" viewBox="0 0 240 84" fill="none" aria-hidden="true">
           <rect x="2" y="2" width="236" height="80" stroke="${border}" stroke-width="2"/>
@@ -94,16 +128,16 @@ function buildHtmlFromSlideObject(slide, index, total, preset) {
         </svg>
       </div>
     </main>
-    <footer style="position:relative;z-index:2;border-top:1px solid ${border};padding-top:22px;display:flex;justify-content:space-between;align-items:center;font-family:'SFMono-Regular',Menlo,monospace;font-size:18px;letter-spacing:0.08em;color:${muted};text-transform:uppercase;">
+    <footer style="position:relative;z-index:2;border-top:1px solid ${border};padding-top:22px;display:flex;justify-content:space-between;align-items:center;font-family:${fontMono};font-size:18px;letter-spacing:0.08em;color:${muted};text-transform:uppercase;">
       <span>${footer}</span>
-      <span>SWIPE →</span>
+      <span style="color:${fg};font-weight:700;">SWIPE →</span>
     </footer>
   </div>
 </body>
 </html>`;
 }
 
-function buildPreviewHtml(items, preset, scale) {
+function buildPreviewHtml(items, preset, scale, lockInfo) {
   const cards = items
     .map(
       (it, idx) => `
@@ -114,6 +148,7 @@ function buildPreviewHtml(items, preset, scale) {
       </figure>`
     )
     .join('\n');
+  const lockBadge = lockInfo ? ` · LOCK: ${escapeHtml(lockInfo)}` : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -122,7 +157,7 @@ function buildPreviewHtml(items, preset, scale) {
 <title>Carousel Contact Sheet (${items.length} slides)</title>
 <style>
   body{margin:0;padding:40px 48px;background:#FAF9F6;color:#111113;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;}
-  header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111113;padding-bottom:16px;margin-bottom:32px;}
+  header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111113;padding-bottom:16px;margin-bottom:32px;gap:16px;flex-wrap:wrap;}
   h1{margin:0;font-family:Georgia,serif;font-size:36px;letter-spacing:-0.02em;}
   .badge{font-family:monospace;font-size:13px;background:#F4C430;border:1px solid #111113;padding:6px 12px;font-weight:700;}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:28px;}
@@ -135,7 +170,7 @@ function buildPreviewHtml(items, preset, scale) {
 <body>
   <header>
     <h1>Carousel Export Preview</h1>
-    <span class="badge">${items.length} SLIDES · ${preset.width}×${preset.height} @${scale}x</span>
+    <span class="badge">${items.length} SLIDES · ${preset.width}×${preset.height} @${scale}x${lockBadge}</span>
   </header>
   <section class="grid">${cards}</section>
 </body>
@@ -157,6 +192,8 @@ async function main() {
   const outDirArg = getArg('--out-dir');
   const presetName = getArg('--preset') || 'ig-portrait';
   const scale = Number(getArg('--scale') || '2');
+  const refArg = getArg('--ref');
+  const tplArg = getArg('--template');
   const minBytes = Number(getArg('--min-bytes') || '20480');
 
   const preset = PRESETS[presetName];
@@ -166,7 +203,9 @@ async function main() {
   if (Boolean(slidesDir) === Boolean(deckPath)) {
     throw new Error('Provide exactly one of --slides-dir <dir> or --deck <deck.json>');
   }
+  if (refArg && tplArg) throw new Error('Use either --ref or --template, not both');
 
+  const styleBundle = resolveStyleLock({ ref: refArg, template: tplArg });
   const outDir = resolve(outDirArg);
   mkdirSync(outDir, { recursive: true });
 
@@ -174,9 +213,7 @@ async function main() {
   if (slidesDir) {
     const absDir = resolve(slidesDir);
     if (!existsSync(absDir)) throw new Error(`Slides directory not found: ${absDir}`);
-    const htmlFiles = readdirSync(absDir)
-      .filter((f) => extname(f).toLowerCase() === '.html')
-      .sort();
+    const htmlFiles = readdirSync(absDir).filter((f) => extname(f).toLowerCase() === '.html').sort();
     if (!htmlFiles.length) throw new Error(`No .html files found in ${absDir}`);
     htmlFiles.forEach((f, idx) => {
       jobs.push({
@@ -204,7 +241,7 @@ async function main() {
       } else if (entry && typeof entry === 'object') {
         jobs.push({
           type: 'html',
-          html: buildHtmlFromSlideObject(entry, idx, slides.length, preset),
+          html: buildHtmlFromSlideObject(entry, idx, slides.length, preset, styleBundle ? styleBundle.lock : null),
           outName,
           source: entry.title || `slide_${idx + 1}`,
         });
@@ -228,6 +265,9 @@ async function main() {
     for (const job of jobs) {
       if (job.type === 'file') {
         await page.goto(pathToFileURL(job.htmlPath).href, { waitUntil: 'load', timeout: 25000 });
+        if (styleBundle) {
+          await page.addStyleTag({ content: buildStyleLockCss(styleBundle.lock) });
+        }
       } else {
         await page.setContent(job.html, { waitUntil: 'load', timeout: 25000 });
       }
@@ -248,8 +288,9 @@ async function main() {
     await browser.close();
   }
 
+  const lockInfo = styleBundle ? `${styleBundle.lock.source_type}:${styleBundle.lock.source_ref}` : '';
   const previewPath = join(outDir, 'preview.html');
-  writeFileSync(previewPath, buildPreviewHtml(results, preset, scale), 'utf8');
+  writeFileSync(previewPath, buildPreviewHtml(results, preset, scale, lockInfo), 'utf8');
   console.log(`[PASS] Contact sheet written -> ${previewPath} (${results.length} slides)`);
 }
 

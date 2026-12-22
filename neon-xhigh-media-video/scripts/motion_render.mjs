@@ -20,6 +20,8 @@ Options:
   --aspect <9:16|16:9>                          Canvas aspect ratio (default: 9:16)
   --renderer <auto|hyperframes|remotion|playwright-ffmpeg>
                                                 Rendering backend (default: auto = Hyperframes-first fallback chain)
+  --style-lock <style_lock.json>                Sync colors, typography & pacing from ref_lock.py output
+  --template <preset>                           Preset kit name: editorial-grid | swiss-dark | bold-magazine | clean-saas
   --fps <n>                                     Frame rate (default: 30)
   --audio <path>                                Optional audio/voiceover/music file to mux
   --crf <n>                                     x264 CRF quality (default: 17)
@@ -90,8 +92,36 @@ function chooseRenderer(requested) {
   return 'playwright-ffmpeg';
 }
 
-function buildMotionHtml(spec, width, height) {
+function loadStyleLock({ styleLockPath = null, template = null } = {}) {
+  if (!styleLockPath && !template) return null;
+  if (styleLockPath) {
+    const abs = resolve(styleLockPath);
+    if (!existsSync(abs)) throw new Error(`style_lock.json not found: ${abs}`);
+    return JSON.parse(readFileSync(abs, 'utf8'));
+  }
+  const home = process.env.HOME || process.env.USERPROFILE || '';
+  const realHere = (() => { try { return realpathSync(__dirname); } catch { return __dirname; } })();
+  const candidates = [
+    resolve(process.cwd(), '.agents/skills/scripts/ref_lock.py'),
+    resolve(__dirname, '../../scripts/ref_lock.py'),
+    resolve(realHere, '../../scripts/ref_lock.py'),
+    home ? join(home, '.gemini/config/skills/scripts/ref_lock.py') : '',
+  ];
+  const refLockPy = candidates.find((p) => p && existsSync(p));
+  if (!refLockPy) throw new Error('scripts/ref_lock.py not found to resolve --template.');
+  const tmpDir = mkdtempSync(join(tmpdir(), 'xhigh_mlock_'));
+  const outJson = join(tmpDir, 'style_lock.json');
+  try {
+    execFileSync('python3', [refLockPy, '--template', template, '--out', outJson], { stdio: ['ignore', 'pipe', 'pipe'] });
+    return JSON.parse(readFileSync(outJson, 'utf8'));
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function buildMotionHtml(spec, width, height, styleLock = null) {
   const safeJson = JSON.stringify(spec).replaceAll('</script>', '<\\/script>');
+  const safeLock = JSON.stringify(styleLock).replaceAll('</script>', '<\\/script>');
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -210,11 +240,27 @@ function buildMotionHtml(spec, width, height) {
 </div>
 <script>
   const SPEC = ${safeJson};
+  const STYLE_LOCK = ${safeLock};
   const THEMES = {
     'swiss-dark': { bg: '#0A0A0C', fg: '#F5F5F7', muted: '#A1A1AA', surface: '#141418', border: '#26262E', accent: '#E5FF47', accentInk: '#0A0A0C', statFg: '#E5FF47' },
     'editorial-light': { bg: '#FAF9F6', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#DEDBD2', accent: '#F4C430', accentInk: '#111113', statFg: '#111113' },
+    'editorial-grid': { bg: '#FAF9F6', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#DEDBD2', accent: '#F4C430', accentInk: '#111113', statFg: '#8E6D08' },
+    'bold-magazine': { bg: '#FFFFFF', fg: '#0B0B0C', muted: '#3F3F46', surface: '#F4F4F5', border: '#111111', accent: '#E63900', accentInk: '#FFFFFF', statFg: '#C73000' },
+    'clean-saas': { bg: '#FFFFFF', fg: '#0F172A', muted: '#475569', surface: '#F4F5F7', border: '#CBD5E1', accent: '#1D4ED8', accentInk: '#FFFFFF', statFg: '#1D4ED8' },
     'monochrome': { bg: '#0B0B0C', fg: '#FFFFFF', muted: '#D4D4D8', surface: '#16161A', border: '#3F3F46', accent: '#E63900', accentInk: '#FFFFFF', statFg: '#E63900' },
   };
+  const LOCK_THEME = STYLE_LOCK && STYLE_LOCK.palette ? {
+    bg: STYLE_LOCK.palette.bg,
+    fg: STYLE_LOCK.palette.ink,
+    muted: STYLE_LOCK.palette.muted,
+    surface: STYLE_LOCK.palette.surface,
+    border: STYLE_LOCK.palette.border,
+    accent: STYLE_LOCK.palette.accent,
+    accentInk: STYLE_LOCK.palette.accent_ink,
+    statFg: STYLE_LOCK.palette.accent_text_safe || STYLE_LOCK.palette.ink,
+    displayFont: (STYLE_LOCK.typography && STYLE_LOCK.typography.display) || null,
+    bodyFont: (STYLE_LOCK.typography && STYLE_LOCK.typography.body) || null,
+  } : null;
   const scenes = SPEC.scenes || [];
   const totalDur = scenes.reduce((acc, s) => acc + Number(s.duration || 1.5), 0);
   const easeOut = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
@@ -235,10 +281,12 @@ function buildMotionHtml(spec, width, height) {
       cursor += d;
     }
     const sc = scenes[activeIdx] || {};
-    const th = THEMES[sc.theme || SPEC.theme || 'swiss-dark'] || THEMES['swiss-dark'];
+    const th = (LOCK_THEME && !sc.theme) ? LOCK_THEME : (THEMES[sc.theme || SPEC.theme || 'swiss-dark'] || LOCK_THEME || THEMES['swiss-dark']);
     const st = document.getElementById('stage');
     st.style.background = th.bg;
     st.style.color = th.fg;
+    if (th.displayFont) document.getElementById('headline').style.fontFamily = th.displayFont;
+    if (th.bodyFont) document.getElementById('body').style.fontFamily = th.bodyFont;
     st.style.setProperty('--accent', sc.accent || th.accent);
     st.style.setProperty('--accent-ink', th.accentInk);
     st.style.setProperty('--stat-fg', sc.statFg || th.statFg || sc.accent || th.accent);
@@ -284,7 +332,7 @@ function buildMotionHtml(spec, width, height) {
 </html>`;
 }
 
-async function renderPlaywrightFfmpeg(spec, outPath, width, height, fps, crf, audioPath) {
+async function renderPlaywrightFfmpeg(spec, outPath, width, height, fps, crf, audioPath, styleLock = null) {
   const scenes = spec.scenes || [];
   if (!Array.isArray(scenes) || scenes.length === 0) {
     throw new Error('scenes.json must contain a non-empty "scenes" array');
@@ -301,7 +349,7 @@ async function renderPlaywrightFfmpeg(spec, outPath, width, height, fps, crf, au
       deviceScaleFactor: 1,
     });
     const page = await context.newPage();
-    await page.setContent(buildMotionHtml(spec, width, height), { waitUntil: 'load' });
+    await page.setContent(buildMotionHtml(spec, width, height, styleLock), { waitUntil: 'load' });
 
     for (let f = 0; f < totalFrames; f++) {
       const t = f / fps;
@@ -371,12 +419,17 @@ async function main() {
   const outArg = getArg('--out');
   const aspect = getArg('--aspect') || '9:16';
   const reqRenderer = getArg('--renderer') || 'auto';
+  const styleLockArg = getArg('--style-lock');
+  const templateArg = getArg('--template');
   const fps = Number(getArg('--fps') || '30');
   const crf = Number(getArg('--crf') || '17');
   const audioArg = getArg('--audio');
 
   if (!scenesArg || !outArg) {
     throw new Error('--scenes <scenes.json> and --out <video.mp4> are required');
+  }
+  if (styleLockArg && templateArg) {
+    throw new Error('Use either --style-lock or --template, not both');
   }
   if (!['9:16', '16:9'].includes(aspect)) {
     throw new Error(`Invalid --aspect '${aspect}'. Use 9:16 or 16:9.`);
@@ -385,6 +438,7 @@ async function main() {
     throw new Error(`Invalid --renderer '${reqRenderer}'.`);
   }
 
+  const styleLock = loadStyleLock({ styleLockPath: styleLockArg, template: templateArg });
   const scenesPath = resolve(scenesArg);
   if (!existsSync(scenesPath)) throw new Error(`scenes.json not found: ${scenesPath}`);
   const spec = JSON.parse(readFileSync(scenesPath, 'utf8'));
@@ -408,9 +462,10 @@ async function main() {
     console.log('[INFO] remotion CLI detected — falling back to playwright-ffmpeg unless Remotion entry is configured.');
   }
 
-  const stats = await renderPlaywrightFfmpeg(spec, outPath, width, height, fps, crf, audioPath);
+  const stats = await renderPlaywrightFfmpeg(spec, outPath, width, height, fps, crf, audioPath, styleLock);
+  const lockNote = styleLock ? ` [style_lock=${styleLock.source_ref}]` : '';
   console.log(
-    `[PASS] Rendered via playwright-ffmpeg -> ${outPath} (${width}x${height} @${fps}fps, ${stats.totalFrames} frames, ${stats.totalDur.toFixed(2)}s)`
+    `[PASS] Rendered via playwright-ffmpeg${lockNote} -> ${outPath} (${width}x${height} @${fps}fps, ${stats.totalFrames} frames, ${stats.totalDur.toFixed(2)}s)`
   );
 }
 

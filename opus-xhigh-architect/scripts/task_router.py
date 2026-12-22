@@ -55,7 +55,7 @@ SKILL_META: dict[str, dict[str, Any]] = {
 }
 
 
-def route_task(task: str) -> dict[str, Any]:
+def route_task(task: str, ref: str | None = None, template: str | None = None) -> dict[str, Any]:
     t = task.lower()
     want_video_raw = any(
         k in t
@@ -133,8 +133,31 @@ def route_task(task: str) -> dict[str, Any]:
         profile_tags.append("general-engineering")
         chain.append("carbon-xhigh-engineer")
 
+    ref_lock_cmds: list[str] = []
+    if ref or template:
+        if template:
+            ref_lock_cmds.append(
+                f'python3 "$ROOT_SCRIPTS/ref_lock.py" --template {template} --out style_lock.json --emit-css design_tokens.css'
+            )
+        else:
+            ref_lock_cmds.append(
+                f'python3 "$ROOT_SCRIPTS/ref_lock.py" --ref "{ref}" --out style_lock.json --emit-css design_tokens.css'
+            )
+
     steps = []
-    for idx, skill in enumerate(chain, start=1):
+    if ref_lock_cmds:
+        steps.append(
+            {
+                "order": 1,
+                "skill": "ref-lock",
+                "mode": "Universal Reference Lock (v3.1)",
+                "commands": ref_lock_cmds,
+                "verification_gate": "style_lock.json + WCAG-safe design_tokens.css emitted (exit 0)",
+            }
+        )
+
+    start_order = len(steps) + 1
+    for idx, skill in enumerate(chain, start=start_order):
         meta = SKILL_META[skill]
         chosen_scripts = list(meta["scripts"])
         if skill == "neon-xhigh-media-video":
@@ -143,6 +166,13 @@ def route_task(task: str) -> dict[str, Any]:
             elif want_motion and not want_video_raw:
                 chosen_scripts = [
                     s for s in chosen_scripts if any(x in s for x in ("motion_render.mjs", "probe_media.py", "make_qa_sheet.py"))
+                ]
+            if ref or template:
+                chosen_scripts = [
+                    s.replace("transcribe_captions.py\"", "transcribe_captions.py\"").replace("--aspect 9:16", "--aspect 9:16 --style-lock style_lock.json")
+                    if ("transcribe_captions.py" in s or "motion_render.mjs" in s)
+                    else s
+                    for s in chosen_scripts
                 ]
         elif skill == "sonnet-xhigh-design-craft":
             if want_graphic and not want_web:
@@ -154,6 +184,11 @@ def route_task(task: str) -> dict[str, Any]:
                 chosen_scripts = [s.replace("--mode web", "--mode graphic") for s in chosen_scripts]
             elif want_web and not want_graphic:
                 chosen_scripts = [s for s in chosen_scripts if "visual_qa.mjs" in s]
+            if ref or template:
+                chosen_scripts = [
+                    s + " --ref style_lock.json" if ("render_graphic.mjs" in s or "render_carousel.mjs" in s) else s
+                    for s in chosen_scripts
+                ]
         elif skill == "carbon-xhigh-engineer" and "api" not in t and "server" not in t and "endpoint" not in t:
             chosen_scripts = [s for s in chosen_scripts if "api_smoke.py" not in s]
 
@@ -169,12 +204,14 @@ def route_task(task: str) -> dict[str, Any]:
 
     return {
         "task": task,
+        "reference": ref or template,
         "profiles": profile_tags,
         "skill_chain": chain,
         "recommended_mcp": sorted(set(mcp_tools)),
         "steps": steps,
         "rules": [
             "Resolve each SKILL_DIR in order: .agents/skills/<skill> -> ~/.gemini/config/skills/<skill> -> ./<skill>",
+            "When --ref or --template is supplied, run scripts/ref_lock.py FIRST and propagate style_lock.json to every downstream skill.",
             "Never create or overwrite skill scripts inside a user project root.",
             "Do not report completion without real terminal Proof-of-Artifact output.",
         ],
@@ -202,10 +239,12 @@ def main() -> int:
         description="Route a user task to the exact ordered xhigh v3 skill chain and verification gates."
     )
     parser.add_argument("--task", required=True, help="Natural-language task description.")
+    parser.add_argument("--ref", default=None, help="Optional reference image, HTML, URL, dir, or style_lock.json to lock DNA first.")
+    parser.add_argument("--template", default=None, help="Optional preset kit: editorial-grid | swiss-dark | bold-magazine | clean-saas.")
     parser.add_argument("--json", action="store_true", help="Output JSON routing plan.")
     args = parser.parse_args()
 
-    plan = route_task(args.task)
+    plan = route_task(args.task, ref=args.ref, template=args.template)
     if args.json:
         print(json.dumps(plan, indent=2))
     else:

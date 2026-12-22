@@ -1,0 +1,37 @@
+{
+  "name": "swiss-dark",
+  "description": "Matte obsidian (#0A0A0C), razor 1px borders, acid-lime accent (#E5FF47) built for AI studios & devtools.",
+  "theme_mode": "dark",
+  "palette": {
+    "bg": "#0A0A0C",
+    "surface": "#141418",
+    "ink": "#F5F5F7",
+    "muted": "#A1A1AA",
+    "accent": "#E5FF47",
+    "accent_ink": "#0A0A0C",
+    "accent_text_safe": "#E5FF47",
+    "border": "#26262E"
+  },
+  "typography": {
+    "display": "\"Space Grotesk\", \"Syne\", \"Helvetica Neue\", Arial, sans-serif",
+    "body": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif",
+    "mono": "\"JetBrains Mono\", \"SFMono-Regular\", Menlo, Monaco, Consolas, monospace",
+    "headline_tracking": "-0.04em",
+    "highlight_style": "accent-text",
+    "font_links": []
+  },
+  "layout": {
+    "grid_overlay": true,
+    "border_radius": "0px",
+    "header_bar": true,
+    "footer_bar": true,
+    "safe_margin_pct": 7.0
+  },
+  "video_sync": {
+    "caption_font": "Helvetica Neue",
+    "caption_primary_hex": "#F5F5F7",
+    "caption_highlight_hex": "#E5FF47",
+    "motion_theme": "swiss-dark",
+    "pacing_sec": 3.0
+  }
+}

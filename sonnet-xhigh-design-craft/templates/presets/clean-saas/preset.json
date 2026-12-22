@@ -1,0 +1,37 @@
+{
+  "name": "clean-saas",
+  "description": "Crisp white (#FFFFFF), cool slate surface (#F4F5F7), deep navy ink (#0F172A), WCAG-safe blue accent (#1D4ED8).",
+  "theme_mode": "light",
+  "palette": {
+    "bg": "#FFFFFF",
+    "surface": "#F4F5F7",
+    "ink": "#0F172A",
+    "muted": "#475569",
+    "accent": "#1D4ED8",
+    "accent_ink": "#FFFFFF",
+    "accent_text_safe": "#1D4ED8",
+    "border": "#CBD5E1"
+  },
+  "typography": {
+    "display": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif",
+    "body": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif",
+    "mono": "\"JetBrains Mono\", \"SFMono-Regular\", Menlo, Monaco, Consolas, monospace",
+    "headline_tracking": "-0.03em",
+    "highlight_style": "underline",
+    "font_links": []
+  },
+  "layout": {
+    "grid_overlay": false,
+    "border_radius": "6px",
+    "header_bar": true,
+    "footer_bar": true,
+    "safe_margin_pct": 6.5
+  },
+  "video_sync": {
+    "caption_font": "Helvetica Neue",
+    "caption_primary_hex": "#FFFFFF",
+    "caption_highlight_hex": "#60A5FA",
+    "motion_theme": "clean-saas",
+    "pacing_sec": 3.5
+  }
+}

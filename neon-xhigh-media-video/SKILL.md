@@ -34,8 +34,8 @@ fi
 # 1. Probe raw footage (BOTH video + audio streams, VFR, rotation, <720p guardrail)
 python3 "$SKILL_DIR/scripts/probe_media.py" raw.mp4 --json
 
-# 2. Offline word-level captions + anti-repetition filter -> words.json + safe-zone .ass
-python3 "$SKILL_DIR/scripts/transcribe_captions.py" raw.mp4 --out-dir build --aspect 9:16
+# 2. Offline word-level captions + anti-repetition filter (optionally synced via --style-lock / --template)
+python3 "$SKILL_DIR/scripts/transcribe_captions.py" raw.mp4 --out-dir build --aspect 9:16 --style-lock style_lock.json
 
 # 3. Dead-air silence analysis + alternating 1.0x <-> 1.08x punch-in zooms -> editable edl.json
 python3 "$SKILL_DIR/scripts/smart_cut_edl.py" raw.mp4 --out build/edl.json --words build/words.json --aspect 9:16
@@ -50,9 +50,10 @@ python3 "$SKILL_DIR/scripts/auto_edit.py" \
   --logo logo.png \
   --out exports/final.mp4
 
-# 5. Faceless multi-scene motion video (Hyperframes-first -> Remotion -> playwright-ffmpeg)
+# 5. Faceless multi-scene motion video synced to style_lock.json (Hyperframes-first -> Remotion -> playwright-ffmpeg)
 node "$SKILL_DIR/scripts/motion_render.mjs" \
   --scenes "$SKILL_DIR/templates/faceless_scenes_sample.json" \
+  --style-lock style_lock.json \
   --aspect 9:16 \
   --out exports/motion.mp4
 

@@ -49,6 +49,10 @@ python3 "$SKILL_DIR/scripts/api_smoke.py" --url http://127.0.0.1:3000/api/health
 4. Loop `security_audit.py` + `loop_gate.py` (+ `api_smoke.py` for servers) until exit code is `0`.
 5. Use `context7` MCP to confirm current API signatures (Next.js, React, Tailwind, FastAPI, Ruff) rather than guessing.
 
+## Reference-Aware Implementation Rule (v3.1)
+
+If `style_lock.json` or `design_tokens.css` exists in the project root (created by `scripts/ref_lock.py`), consume its CSS variables and WCAG-safe `--accent-text-safe` / `--accent-ink` tokens across every frontend component instead of hardcoding ad-hoc colors or fonts.
+
 ## Mandatory Proof-of-Artifact Rule
 
 Never claim code is secure, built, fixed, or passing from memory. Before reporting completion, print real terminal proof:
