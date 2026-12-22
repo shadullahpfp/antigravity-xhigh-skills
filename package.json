@@ -1,0 +1,9 @@
+{
+  "name": "antigravity-xhigh-skills",
+  "version": "3.0.0",
+  "private": true,
+  "description": "v3 Production Studio Edition — open-source executable Agent Skills engine for architecture, engineering, design, carousels, and broadcast video.",
+  "dependencies": {
+    "playwright": "^1.50.0"
+  }
+}

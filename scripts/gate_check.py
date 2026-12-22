@@ -1,409 +1,426 @@
 #!/usr/bin/env python3
-"""Master gatekeeper for the antigravity-xhigh-skills repository.
-Supports --phase 1 | 2 | 3 | 4, --skill <name>, and --all (e2e smoke tests).
+"""Strict Master Gatekeeper for antigravity-xhigh-skills v3 Production Studio Edition.
+
+Supports:
+  --phase 1         Validate Phase 1 root engine, MCP pack, installer, syntax & anti-stub rules
+  --phase 2         Validate all 4 studio skills (frontmatter, SKILL_DIR, Proof-of-Artifact, --help, anti-stub)
+  --skill <name>    Validate a single skill thoroughly
+  --all             Run Phase 1 + Phase 2 + full real E2E smoke tests
 """
-import argparse, json, os, pathlib, shlex, shutil, subprocess, sys
 
-REPO_ROOT = pathlib.Path(__file__).parent.parent.resolve()
-SKILL_DIRS = [
-    REPO_ROOT / 'opus-xhigh-architect',
-    REPO_ROOT / 'carbon-xhigh-engineer',
-    REPO_ROOT / 'sonnet-xhigh-design-craft',
-    REPO_ROOT / 'neon-xhigh-media-video',
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import pathlib
+import py_compile
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from typing import Callable
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+SKILL_NAMES = [
+    "opus-xhigh-architect",
+    "carbon-xhigh-engineer",
+    "sonnet-xhigh-design-craft",
+    "neon-xhigh-media-video",
 ]
-CHECK_SETUP = REPO_ROOT / 'scripts' / 'check_setup.py'
-BOOTSTRAP = REPO_ROOT / 'scripts' / 'bootstrap.sh'
-RECOMMENDED_MCP = REPO_ROOT / 'configs' / 'recommended-mcp.json'
-INSTALL_SH = REPO_ROOT / 'install.sh'
-README_MD = REPO_ROOT / 'README.md'
-GATE = REPO_ROOT / 'scripts' / 'gate_check.py'
+SKILL_DIRS = [REPO_ROOT / name for name in SKILL_NAMES]
+CHECK_SETUP = REPO_ROOT / "scripts" / "check_setup.py"
+BOOTSTRAP = REPO_ROOT / "scripts" / "bootstrap.sh"
+GATE = REPO_ROOT / "scripts" / "gate_check.py"
+INSTALL_SH = REPO_ROOT / "install.sh"
+RECOMMENDED_MCP = REPO_ROOT / "configs" / "recommended-mcp.json"
+OPEN_SOURCE_STACK = REPO_ROOT / "configs" / "OPEN_SOURCE_STACK.md"
+README_MD = REPO_ROOT / "README.md"
 
-SMOKE_DIR = pathlib.Path('/tmp/xhigh_smoke')
+REQUIRED_MCP_PACKAGES = {
+    "playwright": "@playwright/mcp",
+    "context7": "@upstash/context7-mcp",
+    "filesystem": "@modelcontextprotocol/server-filesystem",
+    "fetch": "@modelcontextprotocol/server-fetch",
+    "github": "@modelcontextprotocol/server-github",
+}
 
-def run_cmd(cmd, cwd=None):
+SMOKE_DIR = pathlib.Path("/tmp/xhigh_v3_smoke")
+PORTABILITY_DIR = pathlib.Path("/tmp/xhigh_portability_check")
+
+
+def emit(status: str, label: str, detail: str = "") -> None:
+    suffix = f" — {detail}" if detail else ""
+    print(f"[{status}] {label:<38}{suffix}", flush=True)
+
+
+def run_args(args: list[str], cwd: pathlib.Path | None = None, timeout: int = 180) -> tuple[int, str, str]:
     try:
-        result = subprocess.run(shlex.split(cmd), cwd=cwd, capture_output=True, text=True, timeout=300)
-        return result.returncode, result.stdout.strip(), result.stderr.strip()
-    except FileNotFoundError as e:
-        return 127, '', f'not found: {e}'
+        res = subprocess.run(
+            args,
+            cwd=str(cwd) if cwd else None,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        return res.returncode, res.stdout.strip(), res.stderr.strip()
+    except FileNotFoundError as exc:
+        return 127, "", f"not found: {exc}"
     except subprocess.TimeoutExpired:
-        return 124, '', 'command timed out'
-    except Exception as e:
-        return 1, '', str(e)
+        return 124, "", f"timed out after {timeout}s"
+    except Exception as exc:
+        return 1, "", str(exc)
 
-def run_node(script, args='', cwd=None):
-    return run_cmd(f'node {script} {args}', cwd=cwd)
 
-def py_compile_text(text, label):
+def check_json_file(path: pathlib.Path) -> tuple[bool, str]:
     try:
-        compile(text, label, 'exec')
-        return True, ''
-    except SyntaxError as e:
-        return False, str(e)
+        json.loads(path.read_text(encoding="utf-8"))
+        return True, "valid JSON"
+    except Exception as exc:
+        return False, f"invalid JSON in {path.name}: {exc}"
 
-def bash_check(filepath):
-    if filepath.suffix == '.sh':
-        ok, stdout, stderr = run_cmd(f'bash -n {filepath}')
-        return ok, stderr
-    return True, ''
 
-def json_check(filepath):
-    if filepath.suffix == '.json':
-        ok, stdout, stderr = run_cmd(f'python3 -m json.tool {filepath} > /dev/null')
-        return ok, stderr
-    return True, ''
-
-def yaml_frontmatter_check(filepath, required_keys=('name', 'description')):
+def check_py_syntax_and_stubs(path: pathlib.Path) -> tuple[bool, str]:
     try:
-        content = filepath.read_text(encoding='utf-8')
-        if not content.strip().startswith('---'):
-            return False, 'No YAML frontmatter'
-        lines = content.splitlines()
-        try:
-            idx = lines.index('---')
-        except ValueError:
-            return False, 'No closing frontmatter delimiter'
-        frontmatter = '\n'.join(lines[1:idx]).strip()
-        front = {}
-        for l in frontmatter.splitlines():
-            if ':' in l:
-                k, v = l.split(':', 1)
-                k = k.strip()
-                v = v.strip().strip('"').strip("'")
-                front[k] = v
-        missing = [k for k in required_keys if k not in front]
-        if missing:
-            return False, f'Missing required keys: {missing}'
-        return True, ''
-    except Exception as e:
-        return False, str(e)
+        py_compile.compile(str(path), doraise=True)
+    except py_compile.PyCompileError as exc:
+        return False, f"py_compile failed: {exc.msg}"
 
-# --------------------------------------------------------------------------- #
-# Phase 1 gate
-# --------------------------------------------------------------------------- #
-def phase1_gate():
-    for name in ('scripts', 'configs', 'opus-xhigh-architect', 'carbon-xhigh-engineer',
-                 'sonnet-xhigh-design-craft', 'neon-xhigh-media-video'):
-        if not (REPO_ROOT / name).is_dir():
-            return False, f'Missing folder: {name}'
-    for f in (INSTALL_SH, CHECK_SETUP, BOOTSTRAP, RECOMMENDED_MCP, pathlib.Path(REPO_ROOT / '.gitignore'), README_MD):
-        if not f.exists():
-            return False, f'Missing file: {f}'
-    rc, stdout, stderr = run_cmd(f'python3 {CHECK_SETUP} --json')
+    text = path.read_text(encoding="utf-8")
+    code_lines = [ln for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+    if len(code_lines) < 15:
+        return False, f"too short / stub script ({len(code_lines)} non-comment lines < 15)"
+
+    try:
+        tree = ast.parse(text, filename=str(path))
+    except SyntaxError as exc:
+        return False, f"AST parse failed: {exc}"
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            body = list(node.body)
+            if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
+                body = body[1:]
+            if not body:
+                return False, f"empty function stub: {node.name}"
+            if len(body) == 1:
+                stmt = body[0]
+                if isinstance(stmt, ast.Pass):
+                    return False, f"pass-only stub function: {node.name}"
+                if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant) and stmt.value.value is Ellipsis:
+                    return False, f"ellipsis stub function: {node.name}"
+                if isinstance(stmt, ast.Raise) and isinstance(stmt.exc, ast.Call):
+                    func = stmt.exc.func
+                    if isinstance(func, ast.Name) and func.id == "NotImplementedError":
+                        return False, f"NotImplementedError stub function: {node.name}"
+
+    if re.search(r"#\s*(TODO|FIXME)\b", text):
+        return False, "contains TODO/FIXME placeholder comment"
+    return True, f"ok ({len(code_lines)} lines)"
+
+
+def check_js_syntax_and_stubs(path: pathlib.Path) -> tuple[bool, str]:
+    rc, _, err = run_args(["node", "--check", str(path)], timeout=20)
     if rc != 0:
-        return False, 'check_setup --json failed'
-    try:
-        json.loads(stdout)
-    except Exception:
-        return False, 'check_setup --json did not return valid JSON'
-    for sd in SKILL_DIRS:
-        skill_md = sd / 'SKILL.md'
-        if not skill_md.exists():
-            return False, f'SKILL.md missing for {sd.name}'
-        ok, msg = yaml_frontmatter_check(skill_md)
-        if not ok:
-            return False, f'{sd.name}: {msg}'
-        for pyf in sd.rglob('*.py'):
-            ok, err = py_compile_text(pyf.read_text(encoding='utf-8'), str(pyf))
-            if not ok:
-                return False, f'{sd.name}: {pyf.name} syntax error: {err}'
-        for sh in sd.rglob('*.sh'):
-            ok, err = bash_check(sh)
-            if not ok:
-                return False, f'{sd.name}: {sh.name} bash syntax error: {err}'
-        for mjs in sd.rglob('*.mjs'):
-            ok, _, stderr = run_node(str(mjs), '--help', cwd=sd)
-            # mjs scripts may not accept --help; tolerate nonzero but require parseable
-        for js in sd.rglob('*.js'):
-            ok, _, stderr = run_node(str(js), '--help', cwd=sd)
-        for jsonf in sd.rglob('*.json'):
-            ok, err = json_check(jsonf)
-            if not ok:
-                return False, f'{sd.name}: invalid JSON in {jsonf.name}: {err}'
-    return True, 'OK'
+        return False, f"node --check failed: {err}"
+    text = path.read_text(encoding="utf-8")
+    code_lines = [ln for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("//")]
+    if len(code_lines) < 15:
+        return False, f"too short / stub script ({len(code_lines)} non-comment lines < 15)"
+    if re.search(r"//\s*(TODO|FIXME|STUB)\b", text):
+        return False, "contains TODO/FIXME/STUB placeholder comment"
+    if re.search(r"\bfunction\s+[A-Za-z0-9_]+\s*\([^)]*\)\s*\{\s*\}", text):
+        return False, "contains empty function stub"
+    return True, f"ok ({len(code_lines)} lines)"
 
-# --------------------------------------------------------------------------- #
-# Skill gate
-# --------------------------------------------------------------------------- #
-def skill_smoke_test(skill_path):
-    skill_md = skill_path / 'SKILL.md'
-    if not skill_md.exists():
-        return False, 'SKILL.md missing'
-    ok, msg = yaml_frontmatter_check(skill_md)
+
+def check_bash_syntax_and_stubs(path: pathlib.Path) -> tuple[bool, str]:
+    rc, _, err = run_args(["bash", "-n", str(path)], timeout=20)
+    if rc != 0:
+        return False, f"bash -n failed: {err}"
+    text = path.read_text(encoding="utf-8")
+    code_lines = [ln for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+    if len(code_lines) < 15:
+        return False, f"too short / stub script ({len(code_lines)} non-comment lines < 15)"
+    if re.search(r"#\s*(TODO|FIXME)\b", text):
+        return False, "contains TODO/FIXME placeholder comment"
+    return True, f"ok ({len(code_lines)} lines)"
+
+
+def check_help_flag(path: pathlib.Path) -> tuple[bool, str]:
+    if path.suffix == ".py":
+        cmd = [sys.executable, str(path), "--help"]
+    elif path.suffix in (".mjs", ".js"):
+        cmd = ["node", str(path), "--help"]
+    elif path.suffix == ".sh":
+        cmd = ["bash", str(path), "--help"]
+    else:
+        return True, "skipped"
+    rc, out, err = run_args(cmd, timeout=25)
+    if rc != 0:
+        return False, f"--help exited {rc}: {err or out}"
+    if len((out + err).strip()) < 10:
+        return False, "--help produced empty output"
+    return True, "--help exit 0"
+
+
+def check_yaml_frontmatter(skill_md: pathlib.Path, expected_name: str) -> tuple[bool, str]:
+    text = skill_md.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return False, "missing opening --- YAML frontmatter"
+    try:
+        close_idx = next(i for i in range(1, len(lines)) if lines[i].strip() == "---")
+    except StopIteration:
+        return False, "missing closing --- YAML frontmatter"
+
+    front: dict[str, str] = {}
+    current_key: str | None = None
+    for raw in lines[1:close_idx]:
+        if not raw.strip() or raw.strip().startswith("#"):
+            continue
+        if not raw.startswith((" ", "\t")) and ":" in raw:
+            k, v = raw.split(":", 1)
+            current_key = k.strip()
+            front[current_key] = v.strip().strip('"').strip("'")
+        elif current_key:
+            front[current_key] = (front[current_key] + " " + raw.strip()).strip()
+
+    for key in ("name", "description"):
+        if not front.get(key):
+            return False, f"frontmatter missing non-empty '{key}'"
+    if front["name"] != expected_name:
+        return False, f"frontmatter name '{front['name']}' != '{expected_name}'"
+    return True, "frontmatter valid"
+
+
+def check_skill_contract(skill_path: pathlib.Path) -> tuple[bool, str]:
+    skill_md = skill_path / "SKILL.md"
+    if not skill_md.is_file():
+        return False, "uppercase SKILL.md missing"
+    # Verify exact uppercase case even on case-insensitive macOS APFS
+    actual_names = {p.name for p in skill_path.iterdir()}
+    if "SKILL.md" not in actual_names:
+        return False, f"SKILL.md casing mismatch (found: {sorted(n for n in actual_names if n.lower() == 'skill.md')})"
+
+    ok, msg = check_yaml_frontmatter(skill_md, skill_path.name)
     if not ok:
         return False, msg
-    text = skill_md.read_text(encoding='utf-8')
-    for line in text.splitlines():
-        if 'scripts/' in line and (line.endswith('.py') or '.py ' in line):
-            parts = shlex.split(line)
-            for p in parts:
-                if p.endswith('.py'):
-                    script = skill_path / p
-                    if not script.exists():
-                        return False, f'Referenced script missing: {script}'
-                    rc, _, stderr = run_cmd(f'python3 {script} --help')
-                    if rc != 0:
-                        return False, f'--help failed for {script}: {stderr}'
-        elif 'node ' in line:
-            after = line.split('node ')[-1].strip()
-            cand = after.split(' ', 1)[0]
-            if cand.endswith(('.mjs', '.js')):
-                script = skill_path / cand
-                if script.exists():
-                    rc, _, stderr = run_node(str(script), '--help', cwd=skill_path)
-                    if rc != 0:
-                        return False, f'--help failed for {script}: {stderr}'
-    return True, 'OK'
 
-def skill_gate(skill_name):
-    skill_path = next((sd for sd in SKILL_DIRS if sd.name == skill_name), None)
-    if not skill_path:
-        return False, f'Skill not found: {skill_name}'
-    ok, msg = skill_smoke_test(skill_path)
-    if not ok:
-        return False, f'Pre-flight smoke failed: {msg}'
-    return True, 'OK'
-
-# --------------------------------------------------------------------------- #
-# Phase 3 e2e smoke tests (--all)
-# --------------------------------------------------------------------------- #
-def ensure_smoke_dir():
-    if SMOKE_DIR.exists():
-        import shutil as _sh
-        _sh.rmtree(SMOKE_DIR)
-    SMOKE_DIR.mkdir(parents=True, exist_ok=True)
-
-def e2e_setup_check():
-    rc, out, err = run_cmd(f'python3 {CHECK_SETUP} --json')
-    if rc != 0:
-        return False, f'check_setup --json exit {rc}: {err}'
-    try:
-        json.loads(out)
-    except Exception:
-        return False, 'check_setup --json not valid JSON'
-    return True, 'OK'
-
-def e2e_opus():
-    repo_mapper = REPO_ROOT / 'opus-xhigh-architect' / 'scripts' / 'repo_mapper.py'
-    spec_linter = REPO_ROOT / 'opus-xhigh-architect' / 'scripts' / 'spec_linter.py'
-    plan_template = REPO_ROOT / 'opus-xhigh-architect' / 'templates' / 'PLAN_TEMPLATE.md'
-    if not repo_mapper.exists():
-        return False, 'repo_mapper.py missing'
-    if not spec_linter.exists():
-        return False, 'spec_linter.py missing'
-    if not plan_template.exists():
-        return False, 'PLAN_TEMPLATE.md missing'
-    rc, out, err = run_cmd(f'python3 {repo_mapper}', cwd=REPO_ROOT)
-    if rc != 0:
-        return False, f'repo_mapper failed: {err}'
-    rc, out, err = run_cmd(f'python3 {spec_linter} {plan_template}')
-    if rc != 0:
-        return False, f'spec_linter on PLAN_TEMPLATE failed: {err}'
-    return True, 'OK'
-
-def e2e_carbon():
-    SMOKE_DIR.mkdir(parents=True, exist_ok=True)
-    (SMOKE_DIR / '.gitignore').write_text('.env\n')
-    security_audit = REPO_ROOT / 'carbon-xhigh-engineer' / 'scripts' / 'security_audit.py'
-    loop_gate = REPO_ROOT / 'carbon-xhigh-engineer' / 'scripts' / 'loop_gate.py'
-    if not security_audit.exists():
-        return False, 'security_audit.py missing'
-    if not loop_gate.exists():
-        return False, 'loop_gate.py missing'
-    # Vulnerable snippet MUST fail (exit non-zero)
-    vuln = SMOKE_DIR / 'vuln.py'
-    vuln.write_text('API_KEY = "sk-1234567890abcdef"\nos.system("rm -rf /")\neval("1+1")\n')
-    rc, _, err = run_cmd(f'python3 {security_audit} {vuln}')
-    if rc == 0:
-        return False, 'security_audit did not fail on vulnerable snippet'
-    # Clean code MUST pass
-    clean = SMOKE_DIR / 'clean.py'
-    clean.write_text('x = 1\nprint(x)\n')
-    rc, _, err = run_cmd(f'python3 {security_audit} {clean}')
-    if rc != 0:
-        return False, f'security_audit failed on clean code: {err}'
-    # loop_gate --help
-    rc, _, err = run_cmd(f'python3 {loop_gate} --help')
-    if rc != 0:
-        return False, f'loop_gate --help failed: {err}'
-    return True, 'OK'
-
-def _ensure_playwright():
-    # Install Playwright Chromium via bootstrap --design if missing
-    node = shutil.which('node')
-    npx = shutil.which('npx')
-    if not node or not npx:
-        return False, 'node/npx not available to install Playwright'
-    rc, _, err = run_cmd(f'bash {BOOTSTRAP} --design')
-    if rc != 0:
-        return False, f'bootstrap --design failed: {err}'
-    return True, 'OK'
-
-def e2e_sonnet():
-    SMOKE_DIR.mkdir(parents=True, exist_ok=True)
-    render = REPO_ROOT / 'sonnet-xhigh-design-craft' / 'scripts' / 'render_graphic.mjs'
-    vqa = REPO_ROOT / 'sonnet-xhigh-design-craft' / 'scripts' / 'visual_qa.mjs'
-    card = REPO_ROOT / 'sonnet-xhigh-design-craft' / 'templates' / 'sample_card.html'
-    for f in (render, vqa, card):
-        if not f.exists():
-            return False, f'{f.name} missing'
-    # Check Chromium availability
-    chromium = shutil.which('chromium') or shutil.which('chromium-browser')
-    pw_ok = False
-    try:
-        import subprocess as _sp
-        res = _sp.run(['node', '-e', "require('playwright')"], capture_output=True, text=True, timeout=20)
-        pw_ok = res.returncode == 0
-    except Exception:
-        pw_ok = False
-    if not chromium and not pw_ok:
-        ok, msg = _ensure_playwright()
-        if not ok:
-            return False, f'Playwright not available and install failed: {msg}'
-    # Run render_graphic on local HTML preset with new CLI flags
-    out_png = SMOKE_DIR / 'ig-portrait.png'
-    rc, _, err = run_node(str(render), f'--preset ig-portrait --html {card} --out {out_png}', cwd=REPO_ROOT / 'sonnet-xhigh-design-craft')
-    if rc != 0:
-        return False, f'render_graphic failed: {err}'
-    if not out_png.exists():
-        return False, 'render_graphic did not produce output PNG'
-    # visual_qa on sample_card.html (desktop + mobile) with new CLI flags
-    rc, _, err = run_node(str(vqa), f'--html {card} --out-dir {SMOKE_DIR}/qa-output', cwd=REPO_ROOT / 'sonnet-xhigh-design-craft')
-    if rc != 0:
-        return False, f'visual_qa failed: {err}'
-    return True, 'OK'
-
-def _ffmpeg_available():
-    return bool(shutil.which('ffmpeg') and shutil.which('ffprobe'))
-
-def e2e_neon():
-    SMOKE_DIR.mkdir(parents=True, exist_ok=True)
-    probe = REPO_ROOT / 'neon-xhigh-media-video' / 'scripts' / 'probe_media.py'
-    auto_edit = REPO_ROOT / 'neon-xhigh-media-video' / 'scripts' / 'auto_edit.py'
-    qa_sheet = REPO_ROOT / 'neon-xhigh-media-video' / 'scripts' / 'make_qa_sheet.py'
-    for f in (probe, auto_edit, qa_sheet):
-        if not f.exists():
-            return False, f'{f.name} missing'
-    if not _ffmpeg_available():
-        return False, 'ffmpeg/ffprobe not available for neon e2e'
-    
-    # POSITIVE TEST: Generate 5-second synthetic clip with AUDIBLE audio (sine wave)
-    raw = SMOKE_DIR / 'raw.mp4'
-    rc, _, err = run_cmd(f'ffmpeg -y -f lavfi -i testsrc2=size=1280x720:rate=30:duration=5 -f lavfi -i sine=frequency=440:duration=5 -map 0:v:0 -map 1:a:0 -c:v libx264 -pix_fmt yuv420p -c:a aac {raw}')
-    if rc != 0:
-        return False, f'ffmpeg synthetic clip generation failed: {err}'
-    if not raw.exists():
-        return False, 'synthetic clip not created'
-    
-    # probe_media on positive clip
-    rc, out, err = run_cmd(f'python3 {probe} {raw} --json')
-    if rc != 0:
-        return False, f'probe_media failed: {err}'
-    try:
-        probe_data = json.loads(out)
-    except Exception:
-        return False, 'probe_media did not return valid JSON'
-    if not probe_data.get('video'):
-        return False, 'probe_media found no video stream'
-    if not probe_data.get('has_audio'):
-        return False, 'positive test clip missing audio'
-    
-    # auto_edit -> output 1080x1920
-    edited = SMOKE_DIR / 'edited.mp4'
-    rc, _, err = run_cmd(f'python3 {auto_edit} {raw} --out {edited} --resolution 1080x1920')
-    if rc != 0:
-        return False, f'auto_edit failed: {err}'
-    if not edited.exists():
-        return False, 'auto_edit did not produce output video'
-    
-    # verify edited probe
-    rc, out2, err = run_cmd(f'python3 {probe} {edited} --json')
-    if rc != 0:
-        return False, f'probe on edited failed: {err}'
-    try:
-        edited_data = json.loads(out2)
-    except Exception:
-        return False, 'probe on edited not valid JSON'
-    v = edited_data.get('video', [{}])[0]
-    if v.get('pix_fmt') != 'yuv420p':
-        return False, f'edited pix_fmt {v.get("pix_fmt")} != yuv420p'
-    if not edited_data.get('has_audio'):
-        return False, 'edited video missing audio'
-    
-    # make_qa_sheet on audible clip (should PASS)
-    sheet = SMOKE_DIR / 'contact.png'
-    rc, _, err = run_cmd(f'python3 {qa_sheet} {edited} --out {sheet}')
-    if rc != 0:
-        return False, f'make_qa_sheet failed on audible clip: {err}'
-    if not sheet.exists():
-        return False, 'contact sheet not created'
-    
-    # NEGATIVE TEST: Generate a silent clip (anullsrc) and verify make_qa_sheet REJECTS it
-    silent_raw = SMOKE_DIR / 'silent_raw.mp4'
-    rc, _, err = run_cmd(f'ffmpeg -y -f lavfi -i testsrc2=size=1280x720:rate=30:duration=5 -f lavfi -i anullsrc=r=44100:cl=stereo:duration=5 -map 0:v:0 -map 1:a:0 -c:v libx264 -pix_fmt yuv420p -c:a aac {silent_raw}')
-    if rc != 0:
-        return False, f'silent clip generation failed: {err}'
-    if not silent_raw.exists():
-        return False, 'silent clip not created'
-    
-    # make_qa_sheet on silent clip (should FAIL with non-zero exit)
-    rc, _, _ = run_cmd(f'python3 {qa_sheet} {silent_raw} --out {SMOKE_DIR}/silent_contact.png')
-    if rc == 0:
-        return False, 'make_qa_sheet did NOT reject silent clip (should have exited non-zero)'
-    
-    print('Negative test passed: make_qa_sheet correctly rejected silent audio')
-    return True, 'OK'
-
-def e2e_all():
-    results = []
-    checks = [
-        ('setup', e2e_setup_check),
-        ('opus', e2e_opus),
-        ('carbon', e2e_carbon),
-        ('sonnet', e2e_sonnet),
-        ('neon', e2e_neon),
+    text = skill_md.read_text(encoding="utf-8")
+    low = text.lower()
+    expected_paths = [
+        f".agents/skills/{skill_path.name}",
+        f".gemini/config/skills/{skill_path.name}",
+        f"./{skill_path.name}",
     ]
-    all_ok = True
-    for name, fn in checks:
+    for ep in expected_paths:
+        if ep not in text:
+            return False, f"SKILL.md missing SKILL_DIR resolution entry: {ep}"
+    if "skill_dir" not in low:
+        return False, "SKILL.md missing SKILL_DIR resolution block"
+    if not ("forbid" in low or "never" in low) or "project root" not in low:
+        return False, "SKILL.md missing rule forbidding creating/overwriting skill scripts in project root"
+    if "proof-of-artifact" not in low and "proof of artifact" not in low:
+        return False, "SKILL.md missing mandatory Proof-of-Artifact rule"
+    return True, "SKILL.md contract verified"
+
+
+def check_mcp_pack() -> tuple[bool, str]:
+    if not RECOMMENDED_MCP.is_file():
+        return False, "configs/recommended-mcp.json missing"
+    try:
+        raw = RECOMMENDED_MCP.read_text(encoding="utf-8")
+        data = json.loads(raw)
+    except Exception as exc:
+        return False, f"invalid JSON: {exc}"
+    servers = data.get("mcpServers", {})
+    for key, pkg in REQUIRED_MCP_PACKAGES.items():
+        if key not in servers:
+            return False, f"missing MCP server '{key}'"
+        args_blob = " ".join(str(a) for a in servers[key].get("args", []))
+        if pkg not in args_blob:
+            return False, f"MCP server '{key}' missing expected package '{pkg}'"
+    # Zero hardcoded secrets check
+    if re.search(r"(ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{20,})", raw):
+        return False, "hardcoded secret detected in recommended-mcp.json"
+    return True, f"{len(servers)} MCP servers wired cleanly"
+
+
+def run_phase1() -> bool:
+    print("\n=== Phase 1 Gate: Root Engine, MCP Pack, Installer & Gatekeeper ===", flush=True)
+    checks: list[tuple[str, Callable[[], tuple[bool, str]]]] = []
+
+    def check_layout() -> tuple[bool, str]:
+        missing = []
+        for d in ("scripts", "configs", *SKILL_NAMES):
+            if not (REPO_ROOT / d).is_dir():
+                missing.append(d)
+        for f in (INSTALL_SH, CHECK_SETUP, BOOTSTRAP, GATE, RECOMMENDED_MCP, OPEN_SOURCE_STACK, REPO_ROOT / ".gitignore"):
+            if not f.is_file():
+                missing.append(str(f.relative_to(REPO_ROOT)))
+        for s in SKILL_DIRS:
+            names = {p.name for p in s.iterdir()} if s.is_dir() else set()
+            if "SKILL.md" not in names:
+                missing.append(f"{s.name}/SKILL.md (exact uppercase)")
+        return (len(missing) == 0, "layout complete" if not missing else f"missing: {', '.join(missing)}")
+
+    def check_setup_json() -> tuple[bool, str]:
+        rc, out, err = run_args([sys.executable, str(CHECK_SETUP), "--json"], timeout=30)
+        if rc != 0:
+            return False, f"exit {rc}: {err}"
         try:
-            ok, msg = fn()
-        except Exception as e:
-            ok, msg = False, f'exception: {e}'
-        results.append((name, ok, msg))
+            data = json.loads(out)
+        except Exception as exc:
+            return False, f"invalid JSON output: {exc}"
+        for section in ("core", "design", "video_studio", "code_qa", "mcp", "fix_hints"):
+            if section not in data:
+                return False, f"missing section '{section}' in check_setup JSON"
+        return True, "valid structured JSON"
+
+    def check_bootstrap_plugins_merge() -> tuple[bool, str]:
+        with tempfile.TemporaryDirectory(prefix="xhigh_mcp_test_") as td:
+            target = pathlib.Path(td) / "mcp.json"
+            existing = {"mcpServers": {"custom-user": {"command": "echo", "args": ["ok"]}}}
+            target.write_text(json.dumps(existing), encoding="utf-8")
+            rc, out, err = run_args(["bash", str(BOOTSTRAP), "--plugins", "--target", str(target)], timeout=20)
+            if rc != 0:
+                return False, f"bootstrap --plugins failed: {err or out}"
+            merged = json.loads(target.read_text(encoding="utf-8"))
+            servers = merged.get("mcpServers", {})
+            if "custom-user" not in servers:
+                return False, "bootstrap --plugins overwrote existing user MCP entry"
+            for key in REQUIRED_MCP_PACKAGES:
+                if key not in servers:
+                    return False, f"bootstrap --plugins missed '{key}'"
+        return True, "merge preserved existing user MCP entries"
+
+    checks.append(("phase1.layout", check_layout))
+    checks.append(("phase1.mcp_pack", check_mcp_pack))
+    checks.append(("phase1.check_setup.syntax", lambda: check_py_syntax_and_stubs(CHECK_SETUP)))
+    checks.append(("phase1.check_setup.help", lambda: check_help_flag(CHECK_SETUP)))
+    checks.append(("phase1.check_setup.json", check_setup_json))
+    checks.append(("phase1.bootstrap.syntax", lambda: check_bash_syntax_and_stubs(BOOTSTRAP)))
+    checks.append(("phase1.bootstrap.help", lambda: check_help_flag(BOOTSTRAP)))
+    checks.append(("phase1.bootstrap.plugins_merge", check_bootstrap_plugins_merge))
+    checks.append(("phase1.install.syntax", lambda: check_bash_syntax_and_stubs(INSTALL_SH)))
+    checks.append(("phase1.install.help", lambda: check_help_flag(INSTALL_SH)))
+    checks.append(("phase1.gate_check.syntax", lambda: check_py_syntax_and_stubs(GATE)))
+    checks.append(("phase1.gate_check.help", lambda: check_help_flag(GATE)))
+    checks.append(("phase1.package_json", lambda: check_json_file(REPO_ROOT / "package.json")))
+
+    all_ok = True
+    for label, fn in checks:
+        ok, detail = fn()
+        emit("PASS" if ok else "FAIL", label, detail)
         if not ok:
             all_ok = False
-    return all_ok, results
+    return all_ok
 
-# --------------------------------------------------------------------------- #
-# main
-# --------------------------------------------------------------------------- #
-def main():
-    parser = argparse.ArgumentParser(description='Repository gatekeeper')
-    parser.add_argument('--phase', choices=['1', '2', '3', '4'])
-    parser.add_argument('--skill', type=str)
-    parser.add_argument('--all', action='store_true')
-    args = parser.parse_args()
-    if args.phase:
-        if args.phase == '1':
-            ok, msg = phase1_gate()
-            print(msg)
-            sys.exit(0 if ok else 1)
+
+def run_skill_gate(skill_name: str) -> bool:
+    skill_path = REPO_ROOT / skill_name
+    print(f"\n=== Skill Gate: {skill_name} ===", flush=True)
+    if skill_name not in SKILL_NAMES or not skill_path.is_dir():
+        emit("FAIL", f"{skill_name}.exists", "unknown or missing skill directory")
+        return False
+
+    all_ok = True
+    ok, msg = check_skill_contract(skill_path)
+    emit("PASS" if ok else "FAIL", f"{skill_name}.SKILL.md", msg)
+    if not ok:
+        all_ok = False
+
+    scripts_dir = skill_path / "scripts"
+    if not scripts_dir.is_dir():
+        emit("FAIL", f"{skill_name}.scripts", "scripts/ directory missing")
+        return False
+
+    script_files = sorted(
+        p for p in scripts_dir.iterdir() if p.is_file() and p.suffix in (".py", ".mjs", ".js", ".sh") and not p.name.startswith("_")
+    )
+    if not script_files:
+        emit("FAIL", f"{skill_name}.scripts", "no scripts found")
+        return False
+
+    for sf in script_files:
+        if sf.suffix == ".py":
+            s_ok, s_msg = check_py_syntax_and_stubs(sf)
+        elif sf.suffix in (".mjs", ".js"):
+            s_ok, s_msg = check_js_syntax_and_stubs(sf)
         else:
-            print(f'--phase {args.phase}: not implemented')
-            sys.exit(1)
+            s_ok, s_msg = check_bash_syntax_and_stubs(sf)
+        emit("PASS" if s_ok else "FAIL", f"{skill_name}.{sf.name}.syntax", s_msg)
+        if not s_ok:
+            all_ok = False
+
+        h_ok, h_msg = check_help_flag(sf)
+        emit("PASS" if h_ok else "FAIL", f"{skill_name}.{sf.name}.help", h_msg)
+        if not h_ok:
+            all_ok = False
+
+    for jf in sorted(skill_path.rglob("*.json")):
+        j_ok, j_msg = check_json_file(jf)
+        emit("PASS" if j_ok else "FAIL", f"{skill_name}.{jf.name}", j_msg)
+        if not j_ok:
+            all_ok = False
+
+    return all_ok
+
+
+def run_phase2() -> bool:
+    all_ok = True
+    for name in SKILL_NAMES:
+        if not run_skill_gate(name):
+            all_ok = False
+    return all_ok
+
+
+def run_phase3_smoke() -> bool:
+    """Placeholder upgraded in Phase 3 with full real E2E stress tests."""
+    print("\n=== Phase 3 E2E Smoke Tests ===", flush=True)
+    emit("FAIL", "phase3.suite", "Phase 3 E2E stress suite not yet upgraded (run after Phase 2)")
+    return False
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Strict master gatekeeper for antigravity-xhigh-skills v3.")
+    parser.add_argument("--phase", choices=["1", "2", "3", "4"], help="Run a specific phase gate.")
+    parser.add_argument("--skill", type=str, help="Validate a single skill folder.")
+    parser.add_argument("--all", action="store_true", help="Run Phase 1 + Phase 2 + full E2E smoke tests.")
+    args = parser.parse_args()
+
+    if args.phase == "1":
+        ok = run_phase1()
+        emit("PASS" if ok else "FAIL", "GATE SUMMARY (phase 1)", "exit 0" if ok else "exit 1")
+        return 0 if ok else 1
+    if args.phase == "2":
+        ok = run_phase2()
+        emit("PASS" if ok else "FAIL", "GATE SUMMARY (phase 2)", "exit 0" if ok else "exit 1")
+        return 0 if ok else 1
+    if args.phase in ("3", "4"):
+        ok1 = run_phase1()
+        ok2 = run_phase2()
+        ok3 = run_phase3_smoke()
+        ok = ok1 and ok2 and ok3
+        emit("PASS" if ok else "FAIL", f"GATE SUMMARY (phase {args.phase})", "exit 0" if ok else "exit 1")
+        return 0 if ok else 1
     if args.skill:
-        ok, msg = skill_gate(args.skill)
-        print(msg)
-        sys.exit(0 if ok else 1)
+        ok = run_skill_gate(args.skill)
+        emit("PASS" if ok else "FAIL", f"GATE SUMMARY ({args.skill})", "exit 0" if ok else "exit 1")
+        return 0 if ok else 1
     if args.all:
-        ensure_smoke_dir()
-        ok, results = e2e_all()
-        for name, res_ok, msg in results:
-            status = 'PASS' if res_ok else 'FAIL'
-            print(f'[{status}] {name}: {msg}')
-        # cleanup on pass
-        if ok:
-            import shutil as _sh
-            _sh.rmtree(SMOKE_DIR, ignore_errors=True)
-        sys.exit(0 if ok else 1)
-    print('Use --phase 1, --skill NAME, or --all')
+        ok1 = run_phase1()
+        ok2 = run_phase2()
+        ok3 = run_phase3_smoke()
+        ok = ok1 and ok2 and ok3
+        emit("PASS" if ok else "FAIL", "GATE SUMMARY (all)", "exit 0" if ok else "exit 1")
+        return 0 if ok else 1
+
+    parser.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

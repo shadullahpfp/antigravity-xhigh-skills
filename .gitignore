@@ -14,17 +14,26 @@ node_modules/
 package-lock.json
 yarn.lock
 
-# Media
+# Media & QA Exports
 tmp_qa/
+exports/
+qa-output/
+*.pass1.mp4
+*.trimmed.mp4
 *.temp.*/tmp
 *.log.*
+desktop_qa.png
+mobile_qa.png
 
-# IDE
+# OS & IDE
+.DS_Store
 *.swp
 *.swo
 *~
 .vscode/
 .idea/
 
-# Artifacts
+# Local Artifacts & Merged Plugin Config
 artifact-*.json
+.agents/mcp.json
+configs/plugin/

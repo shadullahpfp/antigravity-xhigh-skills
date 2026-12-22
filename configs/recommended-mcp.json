@@ -2,23 +2,36 @@
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-playwright"],
-      "type": "stdio"
+      "args": ["-y", "@playwright/mcp@latest"],
+      "type": "stdio",
+      "description": "Real Chromium browser visual QA, DOM inspection, and interactive E2E testing"
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@latest"],
+      "type": "stdio",
+      "description": "Live up-to-date open-source docs for Next.js, Tailwind, FFmpeg, Playwright, Hyperframes, and Remotion"
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+      "type": "stdio",
+      "description": "Scoped workspace filesystem read/write access (restrict path argument to your project root)"
     },
     "fetch": {
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-fetch"],
-      "type": "stdio"
+      "type": "stdio",
+      "description": "Read-only HTTP fetch for public documentation and release specs"
     },
-    "filesystem": {
+    "github": {
       "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"],
-      "type": "stdio"
-    },
-    "git": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-git"],
-      "type": "stdio"
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "type": "stdio",
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_PERSONAL_ACCESS_TOKEN}"
+      },
+      "description": "GitHub repository, PR, and issue automation (reads token from environment; never hardcode)"
     }
   }
 }
