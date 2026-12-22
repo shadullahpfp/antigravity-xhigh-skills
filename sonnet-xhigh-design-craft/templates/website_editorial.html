@@ -176,14 +176,16 @@
     .metric-cell {
       padding: 32px 24px;
       border-right: 1px solid var(--border-hairline);
+      min-width: 0;
     }
     .metric-cell:last-child { border-right: none; }
     .metric-num {
       font-family: var(--font-display);
-      font-size: clamp(32px, 3.6vw, 48px);
+      font-size: clamp(24px, 3.6vw, 48px);
       line-height: 1;
       letter-spacing: -0.03em;
       font-weight: 700;
+      overflow-wrap: break-word;
     }
     .metric-label {
       margin-top: 8px;
@@ -271,6 +273,7 @@
     @media (max-width: 900px) {
       .hero-grid { grid-template-columns: 1fr; }
       .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric-cell { padding: 24px 14px; }
       .metric-cell:nth-child(2) { border-right: none; }
       .metric-cell:nth-child(-n+2) { border-bottom: 1px solid var(--border-hairline); }
       .ledger-row { grid-template-columns: 1fr; gap: 10px; }

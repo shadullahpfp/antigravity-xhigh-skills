@@ -165,7 +165,7 @@ function buildMotionHtml(spec, width, height) {
   }
   .stat-val {
     font-size: ${width < height ? '68px' : '64px'};
-    font-weight: 800; letter-spacing: -0.04em; color: var(--accent, #E5FF47);
+    font-weight: 800; letter-spacing: -0.04em; color: var(--stat-fg, var(--accent, #E5FF47));
     line-height: 1;
   }
   .stat-lbl {
@@ -211,9 +211,9 @@ function buildMotionHtml(spec, width, height) {
 <script>
   const SPEC = ${safeJson};
   const THEMES = {
-    'swiss-dark': { bg: '#0A0A0C', fg: '#F5F5F7', muted: '#A1A1AA', surface: '#141418', border: '#26262E', accent: '#E5FF47', accentInk: '#0A0A0C' },
-    'editorial-light': { bg: '#FAF9F6', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#DEDBD2', accent: '#F4C430', accentInk: '#111113' },
-    'monochrome': { bg: '#0B0B0C', fg: '#FFFFFF', muted: '#D4D4D8', surface: '#16161A', border: '#3F3F46', accent: '#E63900', accentInk: '#FFFFFF' },
+    'swiss-dark': { bg: '#0A0A0C', fg: '#F5F5F7', muted: '#A1A1AA', surface: '#141418', border: '#26262E', accent: '#E5FF47', accentInk: '#0A0A0C', statFg: '#E5FF47' },
+    'editorial-light': { bg: '#FAF9F6', fg: '#111113', muted: '#4B4B52', surface: '#FFFFFF', border: '#DEDBD2', accent: '#F4C430', accentInk: '#111113', statFg: '#111113' },
+    'monochrome': { bg: '#0B0B0C', fg: '#FFFFFF', muted: '#D4D4D8', surface: '#16161A', border: '#3F3F46', accent: '#E63900', accentInk: '#FFFFFF', statFg: '#E63900' },
   };
   const scenes = SPEC.scenes || [];
   const totalDur = scenes.reduce((acc, s) => acc + Number(s.duration || 1.5), 0);
@@ -241,6 +241,7 @@ function buildMotionHtml(spec, width, height) {
     st.style.color = th.fg;
     st.style.setProperty('--accent', sc.accent || th.accent);
     st.style.setProperty('--accent-ink', th.accentInk);
+    st.style.setProperty('--stat-fg', sc.statFg || th.statFg || sc.accent || th.accent);
     st.style.setProperty('--muted', th.muted);
     st.style.setProperty('--surface', th.surface);
     st.style.setProperty('--border', th.border);

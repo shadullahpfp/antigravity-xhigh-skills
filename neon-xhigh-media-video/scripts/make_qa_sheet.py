@@ -93,6 +93,31 @@ def measure_black_ratio(media_path: pathlib.Path, duration: float) -> float:
     return min(1.0, black_total / duration)
 
 
+def has_ffmpeg_filter(name: str) -> bool:
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return False
+    res = subprocess.run([ffmpeg, "-hide_banner", "-filters"], capture_output=True, text=True, timeout=10)
+    return f" {name} " in ((res.stdout or "") + "\n" + (res.stderr or ""))
+
+
+def write_timestamp_ass(path: pathlib.Path, label: str) -> None:
+    content = (
+        "[Script Info]\n"
+        "ScriptType: v4.00+\n"
+        "PlayResX: 420\n"
+        "PlayResY: 420\n"
+        "ScaledBorderAndShadow: yes\n\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        "Style: TS,Helvetica Neue,24,&H00FFFFFF,&H00FFFFFF,&H000A0A0C,&HB0000000,-1,0,0,0,100,100,0,0,3,2,0,7,10,10,10,1\n\n"
+        "[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+        f"Dialogue: 0,0:00:00.00,0:00:10.00,TS,,0,0,0,,{label}\n"
+    )
+    path.write_text(content, encoding="utf-8")
+
+
 def generate_contact_sheet(media_path: pathlib.Path, out_path: pathlib.Path, duration: float, cols: int = 4, rows: int = 3) -> None:
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
@@ -100,22 +125,29 @@ def generate_contact_sheet(media_path: pathlib.Path, out_path: pathlib.Path, dur
     n_tiles = cols * rows
     out_path.parent.mkdir(parents=True, exist_ok=True)
     font_path = find_font_file()
+    use_drawtext = bool(font_path and has_ffmpeg_filter("drawtext"))
+    use_ass = (not use_drawtext) and has_ffmpeg_filter("ass")
 
     with tempfile.TemporaryDirectory(prefix="xhigh_qa_frames_") as td:
         tmp = pathlib.Path(td)
-        frame_files: list[pathlib.Path] = []
         for idx in range(n_tiles):
             frac = (idx + 0.5) / n_tiles
             ts = max(0.0, min(max(0.0, duration - 0.05), duration * frac))
             frame_out = tmp / f"f_{idx:02d}.png"
+            plain_label = f"{int(ts // 60):02d}:{int(ts % 60):02d}.{int((ts % 1) * 10)}"
             vf_parts = ["scale=420:-1:force_original_aspect_ratio=decrease"]
-            if font_path:
-                label = f"{int(ts // 60):02d}\\:{int(ts % 60):02d}.{int((ts % 1) * 10)}"
+            if use_drawtext and font_path:
+                esc_label = plain_label.replace(":", "\\:")
                 esc_font = font_path.replace("\\", "\\\\").replace(":", "\\:")
                 vf_parts.append(
-                    f"drawtext=fontfile='{esc_font}':text='{label}':x=10:y=10:fontsize=20:"
+                    f"drawtext=fontfile='{esc_font}':text='{esc_label}':x=10:y=10:fontsize=20:"
                     "fontcolor=white:box=1:boxcolor=black@0.72:boxborderw=6"
                 )
+            elif use_ass:
+                ts_ass = tmp / f"ts_{idx:02d}.ass"
+                write_timestamp_ass(ts_ass, plain_label)
+                esc_ass = str(ts_ass).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+                vf_parts.append(f"ass='{esc_ass}'")
             cmd = [
                 ffmpeg,
                 "-y",
@@ -132,7 +164,6 @@ def generate_contact_sheet(media_path: pathlib.Path, out_path: pathlib.Path, dur
             ]
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
             if res.returncode != 0 or not frame_out.is_file():
-                # Retry once without drawtext in case libfreetype rejects font format
                 cmd_fb = [
                     ffmpeg,
                     "-y",
@@ -148,7 +179,6 @@ def generate_contact_sheet(media_path: pathlib.Path, out_path: pathlib.Path, dur
                     str(frame_out),
                 ]
                 subprocess.run(cmd_fb, capture_output=True, text=True, timeout=30, check=True)
-            frame_files.append(frame_out)
 
         tile_cmd = [
             ffmpeg,

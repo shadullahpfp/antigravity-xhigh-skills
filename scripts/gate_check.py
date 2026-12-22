@@ -377,11 +377,473 @@ def run_phase2() -> bool:
     return all_ok
 
 
+def _read_png_ihdr(path: pathlib.Path) -> tuple[int, int, int]:
+    """Read raw PNG size, width, and height directly from IHDR header."""
+    data = path.read_bytes()
+    if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+        raise ValueError(f"Invalid PNG header: {path}")
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    return len(data), width, height
+
+
 def run_phase3_smoke() -> bool:
-    """Placeholder upgraded in Phase 3 with full real E2E stress tests."""
-    print("\n=== Phase 3 E2E Smoke Tests ===", flush=True)
-    emit("FAIL", "phase3.suite", "Phase 3 E2E stress suite not yet upgraded (run after Phase 2)")
-    return False
+    """Execute real end-to-end stress tests across all 4 skills + portability."""
+    import http.server
+    import threading
+
+    print("\n=== Phase 3 E2E Stress Suite (/tmp/xhigh_v3_smoke) ===", flush=True)
+    if SMOKE_DIR.exists():
+        shutil.rmtree(SMOKE_DIR)
+    SMOKE_DIR.mkdir(parents=True, exist_ok=True)
+    if PORTABILITY_DIR.exists():
+        shutil.rmtree(PORTABILITY_DIR)
+
+    all_ok = True
+
+    def check(label: str, fn: Callable[[], tuple[bool, str]]) -> None:
+        nonlocal all_ok
+        try:
+            ok, msg = fn()
+        except Exception as exc:
+            ok, msg = False, f"exception: {exc}"
+        emit("PASS" if ok else "FAIL", label, msg)
+        if not ok:
+            all_ok = False
+
+    # 1. Setup Doctor
+    def t_setup() -> tuple[bool, str]:
+        rc, out, err = run_args([sys.executable, str(CHECK_SETUP), "--json"], timeout=30)
+        if rc != 0:
+            return False, f"exit {rc}: {err}"
+        data = json.loads(out)
+        if not data.get("core", {}).get("ffmpeg", {}).get("ok"):
+            return False, "ffmpeg not detected in check_setup"
+        return True, f"valid JSON ({len(data.get('mcp', {}).get('servers', []))} MCP servers configured)"
+
+    check("e2e.setup.doctor", t_setup)
+
+    # 2. Opus (repo_mapper, task_router, spec_linter positive + negative)
+    def t_opus() -> tuple[bool, str]:
+        opus_dir = REPO_ROOT / "opus-xhigh-architect"
+        rc, out, err = run_args([sys.executable, str(opus_dir / "scripts" / "repo_mapper.py"), str(REPO_ROOT), "--format", "json"], timeout=40)
+        if rc != 0:
+            return False, f"repo_mapper failed: {err or out}"
+        rmap = json.loads(out)
+        if rmap.get("total_files", 0) < 15:
+            return False, f"repo_mapper scanned too few files: {rmap.get('total_files')}"
+
+        rc, out, err = run_args(
+            [sys.executable, str(opus_dir / "scripts" / "task_router.py"), "--task", "edit raw video and make IG carousel", "--json"],
+            timeout=20,
+        )
+        if rc != 0:
+            return False, f"task_router failed: {err or out}"
+        route = json.loads(out)
+        chain = route.get("skill_chain", [])
+        if "neon-xhigh-media-video" not in chain or "sonnet-xhigh-design-craft" not in chain:
+            return False, f"unexpected skill_chain: {chain}"
+
+        rc, out, err = run_args([sys.executable, str(opus_dir / "scripts" / "spec_linter.py"), str(opus_dir / "templates" / "PLAN_TEMPLATE.md")], timeout=20)
+        if rc != 0:
+            return False, f"spec_linter rejected PLAN_TEMPLATE.md: {out} {err}"
+
+        bad_plan = SMOKE_DIR / "bad_plan.md"
+        bad_plan.write_text("# Incomplete Plan\n\nJust a rough idea.\n", encoding="utf-8")
+        rc, _, _ = run_args([sys.executable, str(opus_dir / "scripts" / "spec_linter.py"), str(bad_plan)], timeout=20)
+        if rc == 0:
+            return False, "spec_linter failed to reject broken plan"
+
+        return True, f"mapped={rmap['total_files']} files, chain={' -> '.join(chain)}, neg-lint rejected"
+
+    check("e2e.opus.map_route_lint", t_opus)
+
+    # 3. Carbon (security_audit pos+neg, loop_gate --help, api_smoke real HTTP)
+    def t_carbon() -> tuple[bool, str]:
+        carbon_dir = REPO_ROOT / "carbon-xhigh-engineer"
+        sec_dir = SMOKE_DIR / "carbon_sec"
+        sec_dir.mkdir(parents=True, exist_ok=True)
+        (sec_dir / ".gitignore").write_text(".env\n", encoding="utf-8")
+
+        vuln = sec_dir / "vuln.py"
+        vuln.write_text(
+            'import subprocess\nAPI_KEY = "sk-1234567890abcdefghijklmn"\nsubprocess.run("ls", shell=True)\n',
+            encoding="utf-8",
+        )
+        rc, _, _ = run_args([sys.executable, str(carbon_dir / "scripts" / "security_audit.py"), str(vuln)], timeout=20)
+        if rc == 0:
+            return False, "security_audit did NOT fail on vulnerable snippet"
+
+        clean = sec_dir / "clean.py"
+        clean.write_text('def greet(name: str) -> str:\n    return f"hello {name}"\n', encoding="utf-8")
+        rc, out, err = run_args([sys.executable, str(carbon_dir / "scripts" / "security_audit.py"), str(clean)], timeout=20)
+        if rc != 0:
+            return False, f"security_audit failed on clean code: {out} {err}"
+
+        rc, _, err = run_args([sys.executable, str(carbon_dir / "scripts" / "loop_gate.py"), "--help"], timeout=20)
+        if rc != 0:
+            return False, f"loop_gate --help failed: {err}"
+
+        class HealthHandler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                payload = json.dumps({"ok": True, "version": "3.0"}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, format, *args):  # noqa: A002
+                return
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), HealthHandler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            rc, out, err = run_args(
+                [
+                    sys.executable,
+                    str(carbon_dir / "scripts" / "api_smoke.py"),
+                    "--url",
+                    f"http://127.0.0.1:{port}/health",
+                    "--expect-status",
+                    "200",
+                    "--expect-keys",
+                    "ok,version",
+                ],
+                timeout=20,
+            )
+            if rc != 0:
+                return False, f"api_smoke failed: {out} {err}"
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        return True, "vuln rejected, clean passed, loop_gate ok, api_smoke HTTP 200 ok"
+
+    check("e2e.carbon.sec_loop_api", t_carbon)
+
+    # 4. Sonnet (render_graphic ig-portrait/yt-thumb/ig-reel, render_carousel, visual_qa web + graphic)
+    def t_sonnet() -> tuple[bool, str]:
+        sonnet_dir = REPO_ROOT / "sonnet-xhigh-design-craft"
+        tpl_dir = sonnet_dir / "templates"
+        render_g = sonnet_dir / "scripts" / "render_graphic.mjs"
+        render_c = sonnet_dir / "scripts" / "render_carousel.mjs"
+        vqa = sonnet_dir / "scripts" / "visual_qa.mjs"
+
+        ig_png = SMOKE_DIR / "ig_slide.png"
+        rc, out, err = run_args(
+            ["node", str(render_g), "--preset", "ig-portrait", "--html", str(tpl_dir / "carousel_slide_template.html"), "--out", str(ig_png), "--scale", "2", "--wait-fonts"],
+            timeout=90,
+        )
+        if rc != 0:
+            return False, f"render_graphic ig-portrait failed: {err or out}"
+        sz, w, h = _read_png_ihdr(ig_png)
+        if sz <= 20480 or (w, h) != (2160, 2700):
+            return False, f"ig-portrait bad artifact: {w}x{h} {sz}B"
+
+        yt_png = SMOKE_DIR / "yt_thumb.png"
+        rc, out, err = run_args(
+            ["node", str(render_g), "--preset", "yt-thumb", "--html", str(tpl_dir / "yt_thumbnail_template.html"), "--out", str(yt_png), "--scale", "2"],
+            timeout=90,
+        )
+        if rc != 0:
+            return False, f"render_graphic yt-thumb failed: {err or out}"
+        sz2, w2, h2 = _read_png_ihdr(yt_png)
+        if sz2 <= 20480 or (w2, h2) != (2560, 1440):
+            return False, f"yt-thumb bad artifact: {w2}x{h2} {sz2}B"
+
+        reel_png = SMOKE_DIR / "reel_cover.png"
+        rc, out, err = run_args(
+            ["node", str(render_g), "--preset", "ig-reel", "--html", str(tpl_dir / "reel_cover_safezone.html"), "--out", str(reel_png), "--scale", "2"],
+            timeout=90,
+        )
+        if rc != 0:
+            return False, f"render_graphic ig-reel failed: {err or out}"
+        sz3, w3, h3 = _read_png_ihdr(reel_png)
+        if sz3 <= 20480 or (w3, h3) != (2160, 3840):
+            return False, f"ig-reel bad artifact: {w3}x{h3} {sz3}B"
+
+        deck_path = SMOKE_DIR / "deck.json"
+        deck_path.write_text(
+            json.dumps(
+                {
+                    "slides": [
+                        {
+                            "kicker": "SMOKE TEST",
+                            "title": "Zero Paid APIs. Real Proof.",
+                            "body": "Deterministic 2x PNG carousel export validated by IHDR header.",
+                            "metric": "2160x2700",
+                            "metricLabel": "OUTPUT RESOLUTION",
+                            "theme": "editorial-light",
+                        },
+                        {
+                            "kicker": "VIDEO STUDIO",
+                            "title": "Dead Air Cut Automatically",
+                            "body": "Silence detection, zoom pacing, and -14 LUFS loudness mastering.",
+                            "metric": "-14 LUFS",
+                            "metricLabel": "EBU R128 TARGET",
+                            "theme": "swiss-dark",
+                        },
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        carousel_out = SMOKE_DIR / "carousel"
+        rc, out, err = run_args(
+            ["node", str(render_c), "--deck", str(deck_path), "--out-dir", str(carousel_out), "--preset", "ig-portrait"],
+            timeout=90,
+        )
+        if rc != 0:
+            return False, f"render_carousel failed: {err or out}"
+        if not (carousel_out / "preview.html").is_file() or not (carousel_out / "slide_01.png").is_file() or not (carousel_out / "slide_02.png").is_file():
+            return False, "render_carousel missing slide PNGs or preview.html"
+
+        web_qa_dir = SMOKE_DIR / "web_qa"
+        rc, out, err = run_args(
+            ["node", str(vqa), "--mode", "web", "--html", str(tpl_dir / "website_editorial.html"), "--out-dir", str(web_qa_dir)],
+            timeout=90,
+        )
+        if rc != 0:
+            return False, f"visual_qa web failed: {err or out}"
+        for f in ("desktop_qa.png", "mobile_qa.png", "qa_report.json"):
+            if not (web_qa_dir / f).is_file():
+                return False, f"visual_qa web missing {f}"
+
+        gfx_qa_dir = SMOKE_DIR / "gfx_qa"
+        rc, out, err = run_args(
+            ["node", str(vqa), "--mode", "graphic", "--preset", "ig-reel", "--html", str(tpl_dir / "reel_cover_safezone.html"), "--out-dir", str(gfx_qa_dir)],
+            timeout=90,
+        )
+        if rc != 0:
+            return False, f"visual_qa graphic failed: {err or out}"
+
+        return True, f"ig={w}x{h} ({sz // 1024}KB), yt={w2}x{h2} ({sz2 // 1024}KB), reel={w3}x{h3}, carousel+preview ok, web+gfx QA ok"
+
+    check("e2e.sonnet.graphics_carousel_qa", t_sonnet)
+
+    # 5. Neon (7s synthetic w/ 2s dead-air gap, probe, captions dedupe, smart_cut_edl, auto_edit, make_qa_sheet pos+neg, motion_render)
+    raw_clip_path = SMOKE_DIR / "raw_7s_gap.mp4"
+
+    def t_neon_raw_pipeline() -> tuple[bool, str]:
+        neon_dir = REPO_ROOT / "neon-xhigh-media-video"
+        probe = neon_dir / "scripts" / "probe_media.py"
+        transcribe = neon_dir / "scripts" / "transcribe_captions.py"
+        smart_cut = neon_dir / "scripts" / "smart_cut_edl.py"
+        auto_edit = neon_dir / "scripts" / "auto_edit.py"
+        qa_sheet = neon_dir / "scripts" / "make_qa_sheet.py"
+
+        rc, _, err = run_args(
+            [
+                "ffmpeg", "-y", "-hide_banner",
+                "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=7",
+                "-f", "lavfi", "-i", "aevalsrc='if(between(t,2.5,4.5),0,0.4*sin(2*PI*440*t))':s=48000:d=7",
+                "-map", "0:v:0", "-map", "1:a:0",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                str(raw_clip_path),
+            ],
+            timeout=90,
+        )
+        if rc != 0 or not raw_clip_path.is_file():
+            return False, f"synthetic raw clip failed: {err}"
+
+        rc, out, err = run_args([sys.executable, str(probe), str(raw_clip_path), "--json"], timeout=30)
+        if rc != 0:
+            return False, f"probe_media failed: {err or out}"
+        raw_info = json.loads(out)
+        if not raw_info.get("has_video") or not raw_info.get("has_audio"):
+            return False, "probe_media missed video or audio stream"
+
+        fake_words = SMOKE_DIR / "words_raw.json"
+        fake_words.write_text(
+            json.dumps(
+                [
+                    {"word": "Build", "start": 0.1, "end": 0.4},
+                    {"word": "clean", "start": 0.4, "end": 0.7},
+                    {"word": "clean", "start": 0.7, "end": 0.9},
+                    {"word": "thank", "start": 1.0, "end": 1.2},
+                    {"word": "you", "start": 1.2, "end": 1.4},
+                    {"word": "thank", "start": 1.4, "end": 1.6},
+                    {"word": "you", "start": 1.6, "end": 1.8},
+                    {"word": "videos", "start": 1.9, "end": 2.3},
+                ]
+            ),
+            encoding="utf-8",
+        )
+        cap_dir = SMOKE_DIR / "captions"
+        rc, out, err = run_args(
+            [sys.executable, str(transcribe), "--from-words", str(fake_words), "--out-dir", str(cap_dir), "--aspect", "9:16"],
+            timeout=30,
+        )
+        if rc != 0:
+            return False, f"transcribe_captions --from-words failed: {err or out}"
+        w_data = json.loads((cap_dir / "words.json").read_text(encoding="utf-8"))
+        if w_data.get("hallucinations_removed", 0) < 3:
+            return False, f"anti-repetition filter did not remove loops: {w_data}"
+        ass_text = (cap_dir / "captions.ass").read_text(encoding="utf-8")
+        if "PlayResX: 1080" not in ass_text or "PlayResY: 1920" not in ass_text:
+            return False, "ASS captions missing 9:16 PlayRes safe-zone header"
+
+        edl_path = SMOKE_DIR / "edl.json"
+        rc, out, err = run_args(
+            [sys.executable, str(smart_cut), str(raw_clip_path), "--out", str(edl_path), "--aspect", "9:16"],
+            timeout=60,
+        )
+        if rc != 0:
+            return False, f"smart_cut_edl failed: {err or out}"
+        edl_data = json.loads(edl_path.read_text(encoding="utf-8"))
+        if edl_data.get("removed_silence_s", 0) < 1.2:
+            return False, f"smart_cut_edl did not trim dead air sufficiently: {edl_data.get('removed_silence_s')}s"
+
+        final_mp4 = SMOKE_DIR / "edited_9x16.mp4"
+        rc, out, err = run_args(
+            [
+                sys.executable, str(auto_edit),
+                "--input", str(raw_clip_path),
+                "--edl", str(edl_path),
+                "--aspect", "9:16",
+                "--out", str(final_mp4),
+            ],
+            timeout=180,
+        )
+        if rc != 0 or not final_mp4.is_file():
+            return False, f"auto_edit failed: {err or out}"
+
+        rc, out, err = run_args([sys.executable, str(probe), str(final_mp4), "--json"], timeout=30)
+        if rc != 0:
+            return False, f"probe edited failed: {err or out}"
+        ed_info = json.loads(out)
+        if (ed_info.get("width"), ed_info.get("height")) != (1080, 1920):
+            return False, f"edited dimensions {ed_info.get('width')}x{ed_info.get('height')} != 1080x1920"
+        if ed_info.get("pix_fmt") != "yuv420p":
+            return False, f"edited pix_fmt {ed_info.get('pix_fmt')} != yuv420p"
+        if not ed_info.get("has_audio"):
+            return False, "edited video lost audio stream"
+        if ed_info.get("duration", 99) >= 6.2:
+            return False, f"edited duration {ed_info.get('duration')}s was NOT trimmed below 7s raw clip"
+
+        sheet_png = SMOKE_DIR / "qa_sheet.png"
+        rc, out, err = run_args([sys.executable, str(qa_sheet), str(final_mp4), "--out", str(sheet_png)], timeout=90)
+        if rc != 0 or not sheet_png.is_file() or sheet_png.stat().st_size <= 20480:
+            return False, f"make_qa_sheet failed on valid clip: {err or out}"
+
+        silent_mp4 = SMOKE_DIR / "silent_clip.mp4"
+        rc, _, err = run_args(
+            [
+                "ffmpeg", "-y", "-hide_banner",
+                "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=4",
+                "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo:d=4",
+                "-map", "0:v:0", "-map", "1:a:0",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                str(silent_mp4),
+            ],
+            timeout=60,
+        )
+        if rc != 0:
+            return False, f"silent clip generation failed: {err}"
+        rc_neg, _, _ = run_args([sys.executable, str(qa_sheet), str(silent_mp4), "--out", str(SMOKE_DIR / "silent_qa.png")], timeout=60)
+        if rc_neg == 0:
+            return False, "make_qa_sheet did NOT fail on pure silent audio clip"
+
+        return True, (
+            f"7.0s -> {ed_info['duration']:.2f}s (cut {edl_data['removed_silence_s']:.2f}s), "
+            f"1080x1920 yuv420p, qa={sheet_png.stat().st_size // 1024}KB, dedupe={w_data['hallucinations_removed']} stripped, silent rejected"
+        )
+
+    check("e2e.neon.raw_edit_and_qa", t_neon_raw_pipeline)
+
+    def t_neon_motion() -> tuple[bool, str]:
+        neon_dir = REPO_ROOT / "neon-xhigh-media-video"
+        motion_js = neon_dir / "scripts" / "motion_render.mjs"
+        probe = neon_dir / "scripts" / "probe_media.py"
+        qa_sheet = neon_dir / "scripts" / "make_qa_sheet.py"
+
+        scenes_path = SMOKE_DIR / "motion_2s.json"
+        scenes_path.write_text(
+            json.dumps(
+                {
+                    "title": "Motion Smoke",
+                    "brand": "ANTIGRAVITY V3",
+                    "scenes": [
+                        {"kicker": "01", "headline": "Zero API Motion", "body": "Playwright to H.264.", "stat": "30 FPS", "statLabel": "FRAME LOCK", "duration": 1.0, "theme": "swiss-dark"},
+                        {"kicker": "02", "headline": "Broadcast Ready", "body": "Mastered audio verified.", "stat": "-14 LUFS", "statLabel": "EBU R128", "duration": 1.0, "theme": "editorial-light"},
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        motion_mp4 = SMOKE_DIR / "motion_2s.mp4"
+        rc, out, err = run_args(
+            ["node", str(motion_js), "--scenes", str(scenes_path), "--out", str(motion_mp4), "--aspect", "9:16", "--renderer", "playwright-ffmpeg", "--fps", "24"],
+            timeout=180,
+        )
+        if rc != 0 or not motion_mp4.is_file():
+            return False, f"motion_render failed: {err or out}"
+        rc, out, err = run_args([sys.executable, str(probe), str(motion_mp4), "--json"], timeout=30)
+        if rc != 0:
+            return False, f"probe motion mp4 failed: {err or out}"
+        mi = json.loads(out)
+        if mi.get("pix_fmt") != "yuv420p" or not mi.get("has_audio") or (mi.get("width"), mi.get("height")) != (1080, 1920):
+            return False, f"motion mp4 invalid stream spec: {mi}"
+        rc, out, err = run_args([sys.executable, str(qa_sheet), str(motion_mp4), "--out", str(SMOKE_DIR / "motion_qa.png")], timeout=60)
+        if rc != 0:
+            return False, f"make_qa_sheet failed on motion mp4: {err or out}"
+        return True, f"1080x1920 yuv420p {mi['duration']:.2f}s audio={mi['audio_codec']} ({mi['size_bytes'] // 1024}KB)"
+
+    check("e2e.neon.motion_render", t_neon_motion)
+
+    # 6. Fresh-project cross-folder portability test
+    def t_portability() -> tuple[bool, str]:
+        rc, out, err = run_args(["bash", str(INSTALL_SH), "--project", str(PORTABILITY_DIR)], timeout=40)
+        if rc != 0:
+            return False, f"install.sh --project failed: {err or out}"
+        if (PORTABILITY_DIR / "node_modules").exists() or (PORTABILITY_DIR / ".agents" / "skills" / "node_modules").exists():
+            return False, "fresh project should NOT contain copied node_modules"
+        origin_file = PORTABILITY_DIR / ".agents" / "skills" / ".xhigh_origin"
+        orch_file = PORTABILITY_DIR / ".agents" / "skills" / "XHIGH_ORCHESTRATOR.md"
+        if not origin_file.is_file() or not orch_file.is_file():
+            return False, "missing .xhigh_origin or XHIGH_ORCHESTRATOR.md after install"
+
+        port_png = PORTABILITY_DIR / "exports" / "portable_test.png"
+        port_html = PORTABILITY_DIR / ".agents" / "skills" / "sonnet-xhigh-design-craft" / "templates" / "carousel_slide_template.html"
+        rc, out, err = run_args(
+            [
+                "node",
+                ".agents/skills/sonnet-xhigh-design-craft/scripts/render_graphic.mjs",
+                "--preset", "ig-portrait",
+                "--html", str(port_html),
+                "--out", str(port_png),
+                "--scale", "2",
+            ],
+            cwd=PORTABILITY_DIR,
+            timeout=90,
+        )
+        if rc != 0:
+            return False, f"portable render_graphic failed: {err or out}"
+        sz, w, h = _read_png_ihdr(port_png)
+        if sz <= 20480 or (w, h) != (2160, 2700):
+            return False, f"portable PNG invalid: {w}x{h} {sz}B"
+
+        rc, out, err = run_args(
+            [sys.executable, ".agents/skills/neon-xhigh-media-video/scripts/probe_media.py", str(raw_clip_path), "--json"],
+            cwd=PORTABILITY_DIR,
+            timeout=30,
+        )
+        if rc != 0:
+            return False, f"portable probe_media failed: {err or out}"
+        pi = json.loads(out)
+        if not pi.get("has_video") or not pi.get("has_audio"):
+            return False, "portable probe_media returned incomplete streams"
+        return True, f"cross-project render ({w}x{h}, {sz // 1024}KB) + probe ok without local node_modules"
+
+    check("e2e.portability.fresh_project", t_portability)
+
+    if all_ok:
+        shutil.rmtree(SMOKE_DIR, ignore_errors=True)
+        shutil.rmtree(PORTABILITY_DIR, ignore_errors=True)
+    return all_ok
 
 
 def main() -> int:
