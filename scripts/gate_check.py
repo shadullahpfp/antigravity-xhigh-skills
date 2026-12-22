@@ -799,25 +799,211 @@ def run_phase3_smoke() -> bool:
 
     check("e2e.neon.motion_render", t_neon_motion)
 
-    # 6. Fresh-project cross-folder portability test
+    # 6. v3.1 Universal Reference Lock all modes (preset, html, png image)
+    lock_editorial_path = SMOKE_DIR / "lock_editorial.json"
+    lock_swiss_path = SMOKE_DIR / "lock_swiss.json"
+
+    def t_ref_lock_all_modes() -> tuple[bool, str]:
+        # Mode A: --template editorial-grid
+        ed_css = SMOKE_DIR / "editorial_tokens.css"
+        rc, out, err = run_args(
+            [sys.executable, str(REF_LOCK), "--template", "editorial-grid", "--out", str(lock_editorial_path), "--emit-css", str(ed_css)],
+            timeout=30,
+        )
+        if rc != 0:
+            return False, f"ref_lock --template editorial-grid failed: {err or out}"
+        ed_data = json.loads(lock_editorial_path.read_text(encoding="utf-8"))
+        if ed_data.get("wcag", {}).get("raw_accent_text_allowed") is not False:
+            return False, f"editorial-grid yellow accent should NOT be raw-text-allowed: {ed_data.get('wcag')}"
+        if "--accent-text-safe:" not in ed_css.read_text(encoding="utf-8"):
+            return False, "emitted design_tokens.css missing --accent-text-safe"
+
+        # Mode B: --template swiss-dark (saved for Neon sync test)
+        rc, out, err = run_args(
+            [sys.executable, str(REF_LOCK), "--template", "swiss-dark", "--out", str(lock_swiss_path)],
+            timeout=30,
+        )
+        if rc != 0:
+            return False, f"ref_lock --template swiss-dark failed: {err or out}"
+
+        # Mode C: --ref <html_file>
+        html_lock = SMOKE_DIR / "lock_html.json"
+        html_css = SMOKE_DIR / "html_tokens.css"
+        web_tpl = REPO_ROOT / "sonnet-xhigh-design-craft" / "templates" / "website_editorial.html"
+        rc, out, err = run_args(
+            [sys.executable, str(REF_LOCK), "--ref", str(web_tpl), "--out", str(html_lock), "--emit-css", str(html_css)],
+            timeout=30,
+        )
+        if rc != 0:
+            return False, f"ref_lock --ref html failed: {err or out}"
+        hd = json.loads(html_lock.read_text(encoding="utf-8"))
+        if hd.get("source_type") != "html" or not hd.get("palette", {}).get("accent_text_safe"):
+            return False, f"invalid html style_lock: {hd}"
+
+        # Mode D: --ref <rendered_png_image>
+        img_lock = SMOKE_DIR / "lock_img.json"
+        img_css = SMOKE_DIR / "img_tokens.css"
+        ig_png = SMOKE_DIR / "ig_slide.png"
+        rc, out, err = run_args(
+            [sys.executable, str(REF_LOCK), "--ref", str(ig_png), "--out", str(img_lock), "--emit-css", str(img_css)],
+            timeout=30,
+        )
+        if rc != 0:
+            return False, f"ref_lock --ref image failed: {err or out}"
+        im_d = json.loads(img_lock.read_text(encoding="utf-8"))
+        if im_d.get("source_type") != "image" or not im_d.get("visual_reference_checklist"):
+            return False, f"image style_lock missing source_type/checklist: {im_d}"
+        if im_d.get("theme_mode") not in ("light", "monochrome"):
+            return False, f"unexpected theme_mode for light ig_slide.png: {im_d.get('theme_mode')}"
+
+        return True, (
+            f"preset safe_accent={ed_data['palette']['accent_text_safe']}, "
+            f"html mode={hd['theme_mode']}, image mode={im_d['theme_mode']} bg={im_d['palette']['bg']} accent={im_d['palette']['accent']}"
+        )
+
+    check("e2e.ref_lock.all_modes", t_ref_lock_all_modes)
+
+    # 7. v3.1 Strict visual QA detectors (4 presets positive + SVG collision neg + WCAG contrast neg)
+    def t_strict_qa_detectors() -> tuple[bool, str]:
+        sonnet_dir = REPO_ROOT / "sonnet-xhigh-design-craft"
+        vqa = sonnet_dir / "scripts" / "visual_qa.mjs"
+        presets_root = sonnet_dir / "templates" / "presets"
+
+        for preset_name in ("editorial-grid", "swiss-dark", "bold-magazine", "clean-saas"):
+            slide_html = presets_root / preset_name / "carousel_slide.html"
+            rc, out, err = run_args(
+                ["node", str(vqa), "--mode", "graphic", "--preset", "ig-portrait", "--html", str(slide_html), "--out-dir", str(SMOKE_DIR / f"qa_{preset_name}")],
+                timeout=60,
+            )
+            if rc != 0:
+                return False, f"preset '{preset_name}' failed strict visual_qa: {err or out}"
+
+        # Negative test 1: SVG <text> overflow & sibling collision
+        bad_svg = SMOKE_DIR / "bad_svg.html"
+        bad_svg.write_text(
+            """<!DOCTYPE html><html><body style="margin:0;width:1080px;height:1350px;background:#FFFFFF;color:#111113;">
+            <h1>SVG Overflow Collision Test</h1>
+            <svg viewBox="0 0 300 120" width="300" height="120">
+              <rect x="10" y="10" width="90" height="50" fill="#F2F0EA" stroke="#111113"/>
+              <text x="55" y="40" text-anchor="middle" font-size="22" fill="#111113">WAY TOO LONG OVERFLOW TEXT</text>
+              <text x="55" y="42" text-anchor="middle" font-size="22" fill="#111113">COLLIDING SIBLING</text>
+            </svg>
+            </body></html>""",
+            encoding="utf-8",
+        )
+        rc_svg, out_svg, err_svg = run_args(
+            ["node", str(vqa), "--mode", "graphic", "--preset", "ig-portrait", "--html", str(bad_svg), "--out-dir", str(SMOKE_DIR / "qa_bad_svg")],
+            timeout=60,
+        )
+        if rc_svg == 0:
+            return False, "visual_qa did NOT reject overflowing/colliding SVG <text>"
+        if "SVG" not in (out_svg + err_svg):
+            return False, f"visual_qa failed bad_svg for unexpected reason: {err_svg or out_svg}"
+
+        # Negative test 2: WCAG contrast failure (#F4C430 yellow text on #FFFFFF white background)
+        bad_wcag = SMOKE_DIR / "bad_wcag.html"
+        bad_wcag.write_text(
+            """<!DOCTYPE html><html><body style="margin:0;width:1080px;height:1350px;background:#FFFFFF;padding:80px;font-family:sans-serif;">
+            <h1 style="color:#111113;">WCAG Contrast Regression Test</h1>
+            <p style="color:#F4C430;font-size:18px;">This light yellow label on pure white must fail WCAG 4.5:1.</p>
+            </body></html>""",
+            encoding="utf-8",
+        )
+        rc_wcag, out_wcag, err_wcag = run_args(
+            ["node", str(vqa), "--mode", "graphic", "--preset", "ig-portrait", "--html", str(bad_wcag), "--out-dir", str(SMOKE_DIR / "qa_bad_wcag")],
+            timeout=60,
+        )
+        if rc_wcag == 0:
+            return False, "visual_qa did NOT reject #F4C430 yellow text on #FFFFFF background"
+        if "WCAG" not in (out_wcag + err_wcag):
+            return False, f"visual_qa failed bad_wcag for unexpected reason: {err_wcag or out_wcag}"
+
+        return True, "all 4 presets clean; bad SVG overflow/collision rejected; #F4C430-on-#FFFFFF rejected"
+
+    check("e2e.sonnet.strict_qa_detectors", t_strict_qa_detectors)
+
+    # 8. v3.1 Neon style_lock sync test (captions ASS + motion_render)
+    def t_neon_style_lock_sync() -> tuple[bool, str]:
+        neon_dir = REPO_ROOT / "neon-xhigh-media-video"
+        transcribe = neon_dir / "scripts" / "transcribe_captions.py"
+        motion_js = neon_dir / "scripts" / "motion_render.mjs"
+        qa_sheet = neon_dir / "scripts" / "make_qa_sheet.py"
+
+        # ASS captions synced to swiss-dark (#E5FF47 -> BGR 47FFE5)
+        fake_words = SMOKE_DIR / "words_raw.json"
+        cap_sync_dir = SMOKE_DIR / "captions_sync"
+        rc, out, err = run_args(
+            [sys.executable, str(transcribe), "--from-words", str(fake_words), "--out-dir", str(cap_sync_dir), "--aspect", "9:16", "--style-lock", str(lock_swiss_path)],
+            timeout=30,
+        )
+        if rc != 0:
+            return False, f"transcribe_captions --style-lock failed: {err or out}"
+        ass_sync = (cap_sync_dir / "captions.ass").read_text(encoding="utf-8")
+        if "47FFE5" not in ass_sync:
+            return False, "captions.ass did NOT receive swiss-dark highlight BGR 47FFE5 from style_lock.json"
+
+        # Motion video synced to editorial-grid style_lock.json (omit per-scene theme so lock takes effect)
+        sync_scenes = SMOKE_DIR / "motion_sync_scenes.json"
+        sync_scenes.write_text(
+            json.dumps(
+                {
+                    "title": "Style-Lock Sync Test",
+                    "brand": "ANTIGRAVITY V3.1",
+                    "scenes": [
+                        {"kicker": "LOCKED", "headline": "Editorial Grid Sync", "body": "Colors driven directly by style_lock.json.", "stat": "4.5:1", "statLabel": "WCAG AA FLOOR", "duration": 1.0},
+                        {"kicker": "VERIFIED", "headline": "Unified Across Assets", "body": "Web, carousels, captions & motion match.", "stat": "EXIT 0", "statLabel": "QA GATE", "duration": 1.0},
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        sync_mp4 = SMOKE_DIR / "motion_synced.mp4"
+        rc, out, err = run_args(
+            ["node", str(motion_js), "--scenes", str(sync_scenes), "--style-lock", str(lock_editorial_path), "--out", str(sync_mp4), "--aspect", "9:16", "--renderer", "playwright-ffmpeg", "--fps", "24"],
+            timeout=180,
+        )
+        if rc != 0 or not sync_mp4.is_file():
+            return False, f"motion_render --style-lock failed: {err or out}"
+        rc, out, err = run_args([sys.executable, str(qa_sheet), str(sync_mp4), "--out", str(SMOKE_DIR / "motion_synced_qa.png")], timeout=60)
+        if rc != 0:
+            return False, f"make_qa_sheet failed on style-locked motion mp4: {err or out}"
+        return True, "ASS BGR=47FFE5 synced from swiss-dark; editorial-grid motion MP4 passed 4x3 QA"
+
+    check("e2e.neon.style_lock_sync", t_neon_style_lock_sync)
+
+    # 9. Fresh-project cross-folder portability test (v3.1: includes ref_lock + render + strict visual_qa)
     def t_portability() -> tuple[bool, str]:
         rc, out, err = run_args(["bash", str(INSTALL_SH), "--project", str(PORTABILITY_DIR)], timeout=40)
         if rc != 0:
             return False, f"install.sh --project failed: {err or out}"
         if (PORTABILITY_DIR / "node_modules").exists() or (PORTABILITY_DIR / ".agents" / "skills" / "node_modules").exists():
             return False, "fresh project should NOT contain copied node_modules"
-        origin_file = PORTABILITY_DIR / ".agents" / "skills" / ".xhigh_origin"
-        orch_file = PORTABILITY_DIR / ".agents" / "skills" / "XHIGH_ORCHESTRATOR.md"
-        if not origin_file.is_file() or not orch_file.is_file():
-            return False, "missing .xhigh_origin or XHIGH_ORCHESTRATOR.md after install"
+        for req_f in (
+            PORTABILITY_DIR / ".agents" / "skills" / ".xhigh_origin",
+            PORTABILITY_DIR / ".agents" / "skills" / "XHIGH_ORCHESTRATOR.md",
+            PORTABILITY_DIR / ".agents" / "skills" / "scripts" / "ref_lock.py",
+            PORTABILITY_DIR / ".agents" / "skills" / "configs" / "style_lock.schema.json",
+        ):
+            if not req_f.is_file():
+                return False, f"missing installed file: {req_f}"
+
+        # Run ref_lock --template editorial-grid from inside fresh project
+        rc, out, err = run_args(
+            [sys.executable, ".agents/skills/scripts/ref_lock.py", "--template", "editorial-grid", "--out", "style_lock.json", "--emit-css", "design_tokens.css"],
+            cwd=PORTABILITY_DIR,
+            timeout=30,
+        )
+        if rc != 0:
+            return False, f"portable ref_lock failed: {err or out}"
 
         port_png = PORTABILITY_DIR / "exports" / "portable_test.png"
-        port_html = PORTABILITY_DIR / ".agents" / "skills" / "sonnet-xhigh-design-craft" / "templates" / "carousel_slide_template.html"
+        port_html = PORTABILITY_DIR / ".agents" / "skills" / "sonnet-xhigh-design-craft" / "templates" / "presets" / "editorial-grid" / "carousel_slide.html"
         rc, out, err = run_args(
             [
                 "node",
                 ".agents/skills/sonnet-xhigh-design-craft/scripts/render_graphic.mjs",
                 "--preset", "ig-portrait",
+                "--ref", "style_lock.json",
                 "--html", str(port_html),
                 "--out", str(port_png),
                 "--scale", "2",
@@ -832,6 +1018,14 @@ def run_phase3_smoke() -> bool:
             return False, f"portable PNG invalid: {w}x{h} {sz}B"
 
         rc, out, err = run_args(
+            ["node", ".agents/skills/sonnet-xhigh-design-craft/scripts/visual_qa.mjs", "--mode", "graphic", "--preset", "ig-portrait", "--html", str(port_html), "--out-dir", "qa-output"],
+            cwd=PORTABILITY_DIR,
+            timeout=60,
+        )
+        if rc != 0:
+            return False, f"portable visual_qa failed: {err or out}"
+
+        rc, out, err = run_args(
             [sys.executable, ".agents/skills/neon-xhigh-media-video/scripts/probe_media.py", str(raw_clip_path), "--json"],
             cwd=PORTABILITY_DIR,
             timeout=30,
@@ -841,7 +1035,7 @@ def run_phase3_smoke() -> bool:
         pi = json.loads(out)
         if not pi.get("has_video") or not pi.get("has_audio"):
             return False, "portable probe_media returned incomplete streams"
-        return True, f"cross-project render ({w}x{h}, {sz // 1024}KB) + probe ok without local node_modules"
+        return True, f"cross-project ref_lock + render ({w}x{h}, {sz // 1024}KB) + strict QA + probe ok"
 
     check("e2e.portability.fresh_project", t_portability)
 

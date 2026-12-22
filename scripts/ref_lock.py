@@ -116,7 +116,7 @@ BUILTIN_PRESETS: dict[str, dict[str, Any]] = {
             "surface": "#F4F4F5",
             "ink": "#0B0B0C",
             "muted": "#3F3F46",
-            "accent": "#E63900",
+            "accent": "#C73000",
             "accent_ink": "#FFFFFF",
             "border": "#111111",
         },
