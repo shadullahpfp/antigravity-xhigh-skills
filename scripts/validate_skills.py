@@ -97,11 +97,27 @@ def fix_frontmatter_text(text: str) -> tuple[str, bool]:
     return "".join(new_fm), changed
 
 
-def validate_skill_file(skill_md: pathlib.Path, max_tokens: int, apply_fix: bool = False) -> dict[str, Any]:
+CORE_STUDIO_SKILLS = frozenset({
+    "opus-xhigh-architect",
+    "agency-web-designer",
+    "carbon-xhigh-engineer",
+    "sonnet-xhigh-design-craft",
+    "neon-xhigh-media-video",
+})
+
+
+def validate_skill_file(
+    skill_md: pathlib.Path,
+    max_tokens: int,
+    apply_fix: bool = False,
+    enforce_studio_rules: bool | None = None,
+) -> dict[str, Any]:
     skill_dir = skill_md.parent
     skill_name = skill_dir.name
     actual_entries = {p.name for p in skill_dir.iterdir()} if skill_dir.is_dir() else set()
     issues: list[str] = []
+    warnings: list[str] = []
+    is_core = skill_name in CORE_STUDIO_SKILLS if enforce_studio_rules is None else enforce_studio_rules
 
     if "SKILL.md" not in actual_entries:
         issues.append("exact uppercase SKILL.md filename missing")
@@ -133,24 +149,32 @@ def validate_skill_file(skill_md: pathlib.Path, max_tokens: int, apply_fix: bool
         if not frontmatter.get("description"):
             issues.append("frontmatter 'description' missing or empty")
 
+    studio_issues: list[str] = []
     if tokens > max_tokens:
-        issues.append(f"root SKILL.md ~{tokens} tokens exceeds lean budget {max_tokens} (move checklists to references/)")
+        studio_issues.append(f"root SKILL.md ~{tokens} tokens exceeds lean budget {max_tokens} (move checklists to references/)")
 
     low = text.lower()
     if f".agents/skills/{skill_name}" not in text or f".gemini/config/skills/{skill_name}" not in text:
-        issues.append("missing complete SKILL_DIR resolution order")
+        studio_issues.append("missing complete SKILL_DIR resolution order")
     if not ("never" in low or "forbid" in low) or "project root" not in low:
-        issues.append("missing rule forbidding creating/overwriting skill scripts inside project root")
+        studio_issues.append("missing rule forbidding creating/overwriting skill scripts inside project root")
     if "proof-of-artifact" not in low and "proof of artifact" not in low:
-        issues.append("missing Proof-of-Artifact verification requirement")
+        studio_issues.append("missing Proof-of-Artifact verification requirement")
+
+    if is_core:
+        issues.extend(studio_issues)
+    else:
+        warnings.extend(studio_issues)
 
     return {
         "skill": skill_name,
         "path": str(skill_md),
         "tokens": tokens,
         "max_tokens": max_tokens,
+        "core_studio": is_core,
         "ok": len(issues) == 0,
         "issues": issues,
+        "warnings": warnings,
     }
 
 
@@ -169,6 +193,11 @@ def discover_skill_files(root: pathlib.Path) -> list[pathlib.Path]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate SKILL.md YAML frontmatter, token budgets, and studio rules.")
     parser.add_argument("--root", default=str(REPO_ROOT), help="Directory containing skill folders (default: repo root).")
+    parser.add_argument(
+        "--skills",
+        nargs="+",
+        help="Explicit skill folder names to strictly validate (space- or comma-separated); skips unlisted folders.",
+    )
     parser.add_argument("--max-tokens", type=int, default=1800, help="Max token budget per root SKILL.md (default: 1800).")
     parser.add_argument("--fix", action="store_true", help="Auto-quote broken unquoted YAML colons in frontmatter.")
     parser.add_argument("--json", action="store_true", help="Print JSON validation report.")
@@ -180,22 +209,66 @@ def main() -> int:
         return 1
 
     skill_files = discover_skill_files(root)
-    if not skill_files:
-        print(f"[FAIL] No SKILL.md files found under {root}", file=sys.stderr)
-        return 1
+    requested_skills: list[str] = []
+    if args.skills:
+        for raw_item in args.skills:
+            for part in raw_item.split(","):
+                name = part.strip()
+                if name and name not in requested_skills:
+                    requested_skills.append(name)
 
-    results = [validate_skill_file(p, max_tokens=args.max_tokens, apply_fix=args.fix) for p in skill_files]
+    if requested_skills:
+        by_name = {p.parent.name: p for p in skill_files}
+        results = []
+        for sname in requested_skills:
+            if sname in by_name:
+                results.append(
+                    validate_skill_file(
+                        by_name[sname],
+                        max_tokens=args.max_tokens,
+                        apply_fix=args.fix,
+                        enforce_studio_rules=True,
+                    )
+                )
+            else:
+                results.append(
+                    {
+                        "skill": sname,
+                        "path": str(root / sname / "SKILL.md"),
+                        "tokens": 0,
+                        "max_tokens": args.max_tokens,
+                        "core_studio": True,
+                        "ok": False,
+                        "issues": [f"requested skill '{sname}/SKILL.md' not found under {root}"],
+                        "warnings": [],
+                    }
+                )
+    else:
+        if not skill_files:
+            print(f"[FAIL] No SKILL.md files found under {root}", file=sys.stderr)
+            return 1
+        results = [validate_skill_file(p, max_tokens=args.max_tokens, apply_fix=args.fix) for p in skill_files]
+
     ok = all(r["ok"] for r in results)
 
     if args.json:
         print(json.dumps({"ok": ok, "root": str(root), "skills": results}, indent=2))
     else:
         for r in results:
-            tag = "PASS" if r["ok"] else "FAIL"
+            if not r["ok"]:
+                tag = "FAIL"
+            elif r.get("warnings"):
+                tag = "WARN"
+            else:
+                tag = "PASS"
             print(f"[{tag}] {r['skill']:<28} (~{r['tokens']}/{r['max_tokens']} tokens)")
             for iss in r["issues"]:
                 print(f"       - {iss}")
-        print(f"\n[{'PASS' if ok else 'FAIL'}] Validated {len(results)} SKILL.md files.")
+            for warn in r.get("warnings", []):
+                print(f"       [warn] {warn}")
+        warn_cnt = sum(1 for r in results if r["ok"] and r.get("warnings"))
+        warn_suffix = f" ({warn_cnt} third-party warn)" if warn_cnt else ""
+        print(f"\n[{'PASS' if ok else 'FAIL'}] Validated {len(results)} SKILL.md files{warn_suffix}.")
     return 0 if ok else 1
 
 

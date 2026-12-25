@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -105,8 +106,8 @@ def verify_tool(item: dict[str, Any], target_root: pathlib.Path) -> dict[str, An
     method = item["install_method"]
     dest = target_root / item["target_dir"]
     if method == "git-shallow":
-        ok = dest.is_dir() and any(dest.iterdir())
-        return {"id": item["id"], "method": method, "target": str(dest), "ok": ok, "detail": "cloned" if ok else "not synced"}
+        ok = dest.is_dir() and any(p.name != ".git" for p in dest.iterdir())
+        return {"id": item["id"], "pillar": item["pillar"], "method": method, "target": str(dest), "ok": ok, "detail": "cloned" if ok else "not synced"}
     if method in ("npx", "uvx"):
         bin_name = "npx" if method == "npx" else "uvx"
         bin_path = shutil.which(bin_name)
@@ -128,52 +129,74 @@ def verify_tool(item: dict[str, Any], target_root: pathlib.Path) -> dict[str, An
     return {"id": item["id"], "method": method, "target": str(dest), "ok": False, "detail": "unknown install_method"}
 
 
+def _sync_result(item: dict[str, Any], dest: pathlib.Path, ok: bool, action: str, **extra: Any) -> dict[str, Any]:
+    res = {
+        "id": item.get("id", "unknown"),
+        "tier": item.get("tier", "extended-xhigh"),
+        "category": item.get("category", "ecosystem"),
+        "pillar": item.get("pillar", "ecosystem"),
+        "method": item.get("install_method", "unknown"),
+        "target": str(dest),
+        "action": action,
+        "ok": ok,
+    }
+    res.update(extra)
+    return res
+
+
 def sync_tool(item: dict[str, Any], target_root: pathlib.Path, dry_run: bool, fix_skills: bool) -> dict[str, Any]:
     method = item["install_method"]
     dest = target_root / item["target_dir"]
 
     if dry_run:
-        return {
-            "id": item["id"],
-            "tier": item["tier"],
-            "category": item["category"],
-            "pillar": item["pillar"],
-            "method": method,
-            "target": str(dest),
-            "action": f"dry-run ({method}: {item.get('package') or item['repo_url']})",
-            "ok": True,
-        }
+        return _sync_result(
+            item,
+            dest,
+            ok=True,
+            action=f"dry-run ({method}: {item.get('package') or item['repo_url']})",
+        )
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     if method == "git-shallow":
-        if (dest / ".git").is_dir():
+        has_checkout = (dest / ".git").is_dir() and any(p.name != ".git" for p in dest.iterdir())
+        if has_checkout:
             action = "already synced (shallow clone present)"
         else:
             if not shutil.which("git"):
-                return {"id": item["id"], "ok": False, "action": "git binary missing", "target": str(dest)}
+                return _sync_result(item, dest, ok=False, action="git binary missing")
+            if dest.exists():
+                shutil.rmtree(dest, ignore_errors=True)
+            env = dict(os.environ, GIT_LFS_SKIP_SMUDGE="1")
             res = subprocess.run(
-                ["git", "clone", "--depth", "1", item["repo_url"], str(dest)],
+                [
+                    "git",
+                    "-c",
+                    "filter.lfs.smudge=",
+                    "-c",
+                    "filter.lfs.clean=",
+                    "-c",
+                    "filter.lfs.process=",
+                    "-c",
+                    "filter.lfs.required=false",
+                    "clone",
+                    "--depth",
+                    "1",
+                    item["repo_url"],
+                    str(dest),
+                ],
                 capture_output=True,
                 text=True,
+                env=env,
                 timeout=120,
             )
             if res.returncode != 0:
-                return {"id": item["id"], "ok": False, "action": f"git clone failed: {res.stderr.strip()}", "target": str(dest)}
+                shutil.rmtree(dest, ignore_errors=True)
+                return _sync_result(item, dest, ok=False, action=f"git clone failed: {res.stderr.strip()}")
             action = "git clone --depth 1"
         fixed_cnt = repair_cloned_skills(dest) if fix_skills else 0
         if item["id"] == "awesome-design-md":
             sync_awesome_design_ref_link(target_root, dry_run=False)
-        return {
-            "id": item["id"],
-            "tier": item["tier"],
-            "category": item["category"],
-            "pillar": item["pillar"],
-            "method": method,
-            "target": str(dest),
-            "skills_yaml_fixed": fixed_cnt,
-            "action": action,
-            "ok": True,
-        }
+        return _sync_result(item, dest, ok=True, action=action, skills_yaml_fixed=fixed_cnt)
 
     if method in ("npx", "uvx"):
         dest.mkdir(parents=True, exist_ok=True)
@@ -181,33 +204,25 @@ def sync_tool(item: dict[str, Any], target_root: pathlib.Path, dry_run: bool, fi
         manifest.write_text(json.dumps(item, indent=2) + "\n", encoding="utf-8")
         bin_name = "npx" if method == "npx" else "uvx"
         has_bin = bool(shutil.which(bin_name))
-        return {
-            "id": item["id"],
-            "tier": item["tier"],
-            "category": item["category"],
-            "pillar": item["pillar"],
-            "method": method,
-            "target": str(dest),
-            "action": f"manifest written ({bin_name}={'ready' if has_bin else 'missing'})",
-            "ok": True,
-        }
+        return _sync_result(
+            item,
+            dest,
+            ok=True,
+            action=f"manifest written ({bin_name}={'ready' if has_bin else 'missing'})",
+        )
 
     if method == "pip":
         dest.mkdir(parents=True, exist_ok=True)
         manifest = dest / "manifest.json"
         manifest.write_text(json.dumps(item, indent=2) + "\n", encoding="utf-8")
-        return {
-            "id": item["id"],
-            "tier": item["tier"],
-            "category": item["category"],
-            "pillar": item["pillar"],
-            "method": method,
-            "target": str(dest),
-            "action": f"manifest recorded (install python wheel via bootstrap.sh --media)",
-            "ok": True,
-        }
+        return _sync_result(
+            item,
+            dest,
+            ok=True,
+            action="manifest recorded (install python wheel via bootstrap.sh --media)",
+        )
 
-    return {"id": item["id"], "ok": False, "action": f"unsupported install_method: {method}", "target": str(dest)}
+    return _sync_result(item, dest, ok=False, action=f"unsupported install_method: {method}")
 
 
 def main() -> int:
@@ -249,7 +264,7 @@ def main() -> int:
         tag = "DRY-RUN" if args.dry_run else ("PASS" if ok else "FAIL")
         print(f"[{tag}] Ecosystem Sync (mode={args.mode}, tools={len(results)}/{len(tools)}, target={target_root / '.agents/ecosystem'})")
         for r in results:
-            print(f"  - {r['id']:<24} [{r['pillar']}] -> {r['action']}")
+            print(f"  - {r.get('id', 'unknown'):<24} [{r.get('pillar', 'ecosystem')}] -> {r.get('action', '')}")
     return 0 if ok else 1
 
 

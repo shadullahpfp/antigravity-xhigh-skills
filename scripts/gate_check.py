@@ -1526,11 +1526,26 @@ def run_phase3_smoke() -> bool:
             return False, f"install.sh --mode lean --dry-run failed: {err or out}"
 
         inst_v4 = SMOKE_DIR / "v4_install_target"
+        tp_dir = inst_v4 / ".agents" / "skills" / "third-party-demo"
+        tp_dir.mkdir(parents=True, exist_ok=True)
+        (tp_dir / "SKILL.md").write_text(
+            "---\nname: third-party-demo\ndescription: \"Valid third-party skill without studio boilerplate.\"\n---\n\n# Third Party Demo\n",
+            encoding="utf-8",
+        )
         rc, out, err = run_args(
             ["bash", str(INSTALL_SH), "--mode", "lean", "--ecosystem", "none", "--target", str(inst_v4), "--skip-mcp"], timeout=30
         )
         if rc != 0:
-            return False, f"install.sh --mode lean --target failed: {err or out}"
+            return False, f"install.sh --mode lean --target (with pre-existing third-party skill) failed: {err or out}"
+        rc_tp, out_tp, err_tp = run_args(
+            [sys.executable, str(VALIDATE_SKILLS), "--root", str(inst_v4 / ".agents" / "skills"), "--json"], timeout=20
+        )
+        if rc_tp != 0:
+            return False, f"validate_skills --root <with third-party> failed unexpectedly: {err_tp or out_tp}"
+        tp_report = json.loads(out_tp)
+        tp_entry = next((s for s in tp_report.get("skills", []) if s.get("skill") == "third-party-demo"), None)
+        if not tp_entry or not tp_entry.get("ok") or not tp_entry.get("warnings"):
+            return False, f"expected valid [WARN] report for third-party-demo, got: {tp_entry}"
         for req_p in (
             inst_v4 / "START_PROMPT.md",
             inst_v4 / ".agents" / "rules" / "start-router.md",

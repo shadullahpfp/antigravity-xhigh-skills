@@ -188,7 +188,7 @@ install_project() {
         else
             echo "[DRY-RUN]   --ecosystem none: ecosystem sync skipped."
         fi
-        python3 "$REPO_ROOT/scripts/validate_skills.py" --root "$REPO_ROOT"
+        python3 "$REPO_ROOT/scripts/validate_skills.py" --root "$REPO_ROOT" --skills "${SKILLS[@]}"
         print_launch_checklist "$abs_preview" "$MODE" "$ECOSYSTEM_MODE"
         return 0
     fi
@@ -228,7 +228,7 @@ install_project() {
     if [ "$ECOSYSTEM_MODE" != "none" ]; then
         python3 "$REPO_ROOT/scripts/sync_ecosystem.py" --mode "$ECOSYSTEM_MODE" --target-root "$target"
     fi
-    python3 "$REPO_ROOT/scripts/validate_skills.py" --root "$skills_root"
+    python3 "$REPO_ROOT/scripts/validate_skills.py" --root "$skills_root" --skills "${SKILLS[@]}"
 
     echo "[install:project] Done!"
     echo "[install:project]   Skills: ${SKILLS[*]}"
@@ -249,7 +249,7 @@ install_global() {
         if [ "$SKIP_MCP" -eq 0 ]; then
             python3 "$REPO_ROOT/scripts/mcp_doctor.py" --mode "$MODE" --dry-run
         fi
-        python3 "$REPO_ROOT/scripts/validate_skills.py" --root "$REPO_ROOT"
+        python3 "$REPO_ROOT/scripts/validate_skills.py" --root "$REPO_ROOT" --skills "${SKILLS[@]}"
         print_launch_checklist "$global_skills" "$MODE" "$ECOSYSTEM_MODE"
         return 0
     fi
