@@ -1,11 +1,11 @@
 ---
 name: carbon-xhigh-engineer
-description: Production full-stack engineering, root-cause debugging, static security auditing, sequential CI loop gates, and local API smoke verification (Gemini 4 Carbon Mode). Use whenever writing, fixing, refactoring, testing, or securing backend/frontend/CLI code.
+description: "Production full-stack engineering, npm live-version & cache guardrails, static/runtime security auditing, sequential CI loop gates, and 2-strike debugging (Carbon Mode)."
 ---
 
-# Carbon XHigh Engineer (v3 Production Studio Edition)
+# Carbon XHigh Engineer (v4.0 Production Zero-Drift Studio)
 
-Disciplined full-stack engineering, root-cause debugging, and security enforcement with zero paid APIs.
+Disciplined full-stack engineering with live version verification, clean dev recovery, and pre-deploy security hardening.
 
 ## Mandatory `SKILL_DIR` Resolution
 
@@ -26,37 +26,45 @@ if [ -z "$SKILL_DIR" ]; then
 fi
 ```
 
-**Strict Rule:** Never create, stub, copy, or overwrite skill scripts (`security_audit.py`, `loop_gate.py`, `api_smoke.py`, etc.) inside a user's project root. Always invoke them from `$SKILL_DIR/scripts/`.
+**Strict Rule:** Never create, stub, copy, or overwrite skill scripts inside a user project root. Always invoke them from `$SKILL_DIR/scripts/` or `$SKILL_DIR/../scripts/`.
 
-## Toolchain Commands
+## Zero-Drift Engineering Protocol
 
-```bash
-# 1. Static security audit (directory OR single file; exits non-zero on HIGH/CRITICAL)
-python3 "$SKILL_DIR/scripts/security_audit.py" .
+1. **Package Version & Live Docs Gate (Before Installing Auth/Framework SDKs):**
+   ```bash
+   node "$SKILL_DIR/../scripts/pkg_version_gate.mjs" next react tailwindcss @clerk/nextjs
+   ```
+   Always fetch live API docs via `context7` MCP before writing Auth/App Router middleware (`proxy.ts`/`middleware.ts`) or providers so you never mix deprecated major versions.
+2. **Lean Atomic Coding (`--mode lean`):**
+   - Modify at most **2–3 files per batch**, then run typecheck/build (`loop_gate.py .`) before moving to the next batch.
+   - **2-Strike Reset:** If the same error occurs twice in a row, **stop guessing** -> inspect exact stderr, run `clean_dev.sh` / `pkg_version_gate.mjs`, and re-verify docs with `context7` MCP.
+3. **Clean Dev / `.next` Cache Guard:**
+   Whenever switching between `npm run build` and `npm run dev` (or seeing `.next/routes-manifest.json ENOENT`), clear stale ports & cache safely:
+   ```bash
+   bash "$SKILL_DIR/../scripts/clean_dev.sh" --dir . --ports 3000,3001
+   ```
+4. **Pre-Deploy Security Audit:** Read `$SKILL_DIR/references/SECURITY_AUDIT_PROTOCOL.md` and run static + runtime probes:
+   ```bash
+   python3 "$SKILL_DIR/scripts/security_audit.py" .
+   python3 "$SKILL_DIR/scripts/loop_gate.py" .
+   python3 "$SKILL_DIR/scripts/api_smoke.py" --url http://127.0.0.1:3000/api/health --expect-status 200 --expect-keys ok
+   bash "$SKILL_DIR/../scripts/security_probe.sh" http://127.0.0.1:3000/api/projects
+   ```
 
-# 2. Auto-detect stack (Node/Python/Make) and run Lint -> Typecheck -> Build -> Tests
-python3 "$SKILL_DIR/scripts/loop_gate.py" .
+## Reference-Aware Implementation Rule
 
-# 3. Verify live local server endpoint & JSON keys
-python3 "$SKILL_DIR/scripts/api_smoke.py" --url http://127.0.0.1:3000/api/health --expect-status 200 --expect-keys ok
-```
+If `style_lock.json` or `design_tokens.css` exists, consume its CSS variables and WCAG-safe `--accent-text-safe` / `--headline-accent` tokens across every component.
 
-## Root-Cause Debugging Protocol
+## External Ecosystem Hooks (Lazy-Load Only During Engineering/Security Phases)
 
-1. Reproduce with the exact failing command and read the full traceback/stderr.
-2. Consult `$SKILL_DIR/references/PRODUCTION_ENGINEERING.md` and `$SKILL_DIR/references/SECURITY_CHECKLIST.md`.
-3. Fix the real underlying defect — never weaken tests, swallow errors, or disable lint/security checks.
-4. Loop `security_audit.py` + `loop_gate.py` (+ `api_smoke.py` for servers) until exit code is `0`.
-5. Use `context7` MCP to confirm current API signatures (Next.js, React, Tailwind, FastAPI, Ruff) rather than guessing.
-
-## Reference-Aware Implementation Rule (v3.1)
-
-If `style_lock.json` or `design_tokens.css` exists in the project root (created by `scripts/ref_lock.py`), consume its CSS variables and WCAG-safe `--accent-text-safe` / `--accent-ink` tokens across every frontend component instead of hardcoding ad-hoc colors or fonts.
+| Hook | Path | Purpose |
+|---|---|---|
+| `security-audit-skill` | `.agents/ecosystem/security/security-audit-skill/` | Trust-boundary verification & exploit chain checks |
+| `trailofbits-skills` | `.agents/ecosystem/security/trailofbits-skills/` | Differential PR security review & workflow hardening |
+| `clerk-skills` | `.agents/ecosystem/security/clerk-skills/` | Current Clerk App Router auth, middleware & webhook verification |
+| `supabase-agent-skills` | `.agents/ecosystem/vibe-coding/supabase-agent-skills/` | Postgres RLS policies & query performance patterns |
+| `semgrep-mcp` / `serena-mcp` | `.agents/ecosystem/security/semgrep-mcp/`, `vibe-coding/serena-mcp/` | Deep AST security scans & headless code indexing |
 
 ## Mandatory Proof-of-Artifact Rule
 
-Never claim code is secure, built, fixed, or passing from memory. Before reporting completion, print real terminal proof:
-- Exact `[PASS]` table and exit code `0` from `loop_gate.py`
-- Exact `[PASS]` summary and exit code `0` from `security_audit.py`
-- For HTTP services, exact HTTP status, latency, and JSON key check from `api_smoke.py`
-- `git status -s` / `git diff --stat` confirming only intended files changed
+Never claim code is secure, built, or passing from memory. Print real terminal proof before finishing: `loop_gate.py` `[PASS]` exit `0`, `security_audit.py` exit `0`, `security_probe.sh` `HTTP 401/403` rejection proof (for protected APIs), and `git status -s`.

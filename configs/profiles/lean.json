@@ -1,0 +1,23 @@
+{
+  "version": "4.0",
+  "mode": "lean",
+  "label": "Lean Execution Mode (Fast / Free / Local Models)",
+  "active_mcps": [
+    "context7",
+    "chrome-devtools"
+  ],
+  "max_active_mcps": 2,
+  "lazy_load_pillars": 1,
+  "max_files_per_turn": 3,
+  "parallel_subagents": false,
+  "two_strike_reset": {
+    "enabled": true,
+    "max_identical_errors": 2,
+    "recovery_actions": [
+      "Stop guessing immediately after the 2nd identical error.",
+      "Run diagnostic/guardrail scripts (check_setup.py, pkg_version_gate.mjs, clean_dev.sh, visual_qa.mjs, probe_media.py).",
+      "Fetch live framework/SDK documentation via context7 MCP before writing another fix."
+    ]
+  },
+  "prompt_budget_notes": "Load only SKILL.md + 1 relevant reference doc at a time; make atomic 2-3 file edits and verify build/typecheck after each batch."
+}

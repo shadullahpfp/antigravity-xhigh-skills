@@ -1,11 +1,11 @@
 ---
 name: sonnet-xhigh-design-craft
-description: High-craft websites, UI/UX systems, 4:5 Instagram carousels, 9:16 safe-zone Reel covers, YouTube thumbnails, promo banners, and crisp SVG diagrams rendered at 2x/3x PNG via Playwright with Universal Reference Lock and strict SVG/WCAG visual QA (Sonnet 5.5 Mode).
+description: "Agency web designer, 3-viewport responsive QA (1440/768/390), human copywriter, and 2x/3x PNG carousel/graphic engine with 8 presets and Universal Reference Lock."
 ---
 
-# Sonnet XHigh Design Craft (v3.1 Production Studio Edition)
+# Sonnet XHigh Design Craft (v4.0 Agency & Creator Studio)
 
-Agency-grade editorial web design, carousels, covers, thumbnails, Universal Reference Locking (`--ref` / `--template`), and strict visual QA — zero purple-gradient AI slop, zero paid APIs.
+High-craft editorial web design, 4:5 Instagram carousels, 9:16 safe-zone Reel covers, YouTube thumbnails, human conversion copy, Universal Reference Lock, and 3-viewport responsive QA — zero purple-gradient AI slop.
 
 ## Mandatory `SKILL_DIR` Resolution
 
@@ -26,62 +26,45 @@ if [ -z "$SKILL_DIR" ]; then
 fi
 ```
 
-**Strict Rule:** Never create, stub, copy, or overwrite skill scripts (`render_graphic.mjs`, `render_carousel.mjs`, `visual_qa.mjs`, etc.) inside a user's project root. Always invoke them from `$SKILL_DIR/scripts/`.
+**Strict Rule:** Never create, stub, copy, or overwrite skill scripts inside a user project root. Always invoke them from `$SKILL_DIR/scripts/`.
 
-## Mandatory Reference-First Workflow (v3.1)
+## Reference-First & Agency Design Rules
 
-Whenever the user supplies a **reference image, carousel slide, HTML/CSS file, website URL, OR template preset name**:
-1. Run `ref_lock.py` FIRST to emit `style_lock.json` + WCAG-safe `design_tokens.css`:
-   ```bash
-   python3 "$SKILL_DIR/../scripts/ref_lock.py" --template editorial-grid --out style_lock.json --emit-css design_tokens.css
-   # OR custom reference image / HTML / URL:
-   python3 "$SKILL_DIR/../scripts/ref_lock.py" --ref reference.png --out style_lock.json --emit-css design_tokens.css
-   ```
-2. If `--ref` is an image, **visually inspect it directly** before building layouts so you match font weight, spacing cadence, border thickness, and grid texture.
-3. Never use light yellow/bright accent colors as raw text on white backgrounds — always use `--accent` as pill background with `--accent-ink` OR use `--accent-text-safe` (contrast `>= 4.5:1`).
-4. Pass `--ref style_lock.json` (or `--template <name>`) to `render_graphic.mjs` and `render_carousel.mjs` so EVERY slide, thumbnail, Reel cover, and banner shares 100% locked DNA.
+- Before authoring HTML/CSS/React UI: read `$SKILL_DIR/references/AGENCY_WEB_DESIGN.md` and `$SKILL_DIR/references/COPY_HUMANIZER.md`.
+- Always run `ref_lock.py` FIRST on any user reference image/URL/HTML or preset name:
+  ```bash
+  python3 "$SKILL_DIR/../scripts/ref_lock.py" --template sky-editorial --out style_lock.json --emit-css design_tokens.css
+  ```
+- Inspect any provided reference image directly before coding; enforce WCAG `>= 4.5:1` text contrast (never raw light yellow on white) and Smart Surface Separation (`--hero-bg` for cover bands/pills, `--content-bg` for dense inner slides/tables).
 
-## Built-In Preset Kits (`$SKILL_DIR/templates/presets/`)
+## 8 Built-In Preset Kits (`$SKILL_DIR/templates/presets/`)
 
-### Foundation Presets
-- `editorial-grid` — Warm grid paper `#FAF9F6`, editorial serif, golden pill `#F4C430` + WCAG-safe `#8E6D08` text
-- `swiss-dark` — Matte obsidian `#0A0A0C`, 1px hairline grids, acid-lime `#E5FF47`
-- `bold-magazine` — High-contrast monochrome `#FFFFFF`/`#0B0B0C`, crimson signal `#C73000`
-- `clean-saas` — Pure white `#FFFFFF`, slate `#F4F5F7`, deep navy `#0F172A`, blue `#1D4ED8`
+- **Creator Signature Pack:** `sky-editorial`, `cobalt-studio`, `emerald-creator`, `offwhite-electric` (condensed `Anton`/`Oswald` masthead + `Plus Jakarta Sans` two-color `<span class="accent-word">` headlines + cover & clean inner table layouts)
+- **Foundations:** `editorial-grid`, `swiss-dark`, `bold-magazine`, `clean-saas`
 
-### v3.2 Creator Signature Themes Pack (Cover + Clean Inner Content Layout + Two-Color Headlines)
-Each preset defines `--font-masthead` (`'Anton', 'Oswald', sans-serif`), `--font-headline` (`'Plus Jakarta Sans', 'Inter', sans-serif` with `<span class="accent-word">`), `--font-mono`, `.floating-badge`, `carousel_slide.html` (Slide 01 cover), and `carousel_inner_slide.html` (readable inner surface — NEVER flat saturated blue/teal behind dense tables):
-- `sky-editorial` — Sky Blue `#54A8E8` hero band, white condensed masthead, `#F7F9FC` / `#FFFFFF` inner surface, `#1565D8` two-color headline emphasis
-- `cobalt-studio` — Cobalt Blue `#0E46C7` hero band, white condensed masthead, warm cream `#F6F4EE` / `#FFFFFF` inner surface, `#0E46C7` two-color headline emphasis
-- `emerald-creator` — Emerald `#159A7D` hero band, white condensed masthead, crisp `#F5F8F7` / `#FFFFFF` inner surface, `#0D7A63` two-color headline emphasis
-- `offwhite-electric` — Studio off-white `#F2F1EC` canvas, Electric Blue `#1463FF` condensed masthead, `#FFFFFF` cards + `#111113` dark contrast blocks, `#1463FF` two-color headline emphasis
+## External Ecosystem Hooks (Lazy-Load Only During Carousel/Copy/Brand Pack Phase)
+
+| Hook | Path | Purpose |
+|---|---|---|
+| `marketingskills` | `.agents/ecosystem/marketing/marketingskills/` | High-converting landing copy, CRO hooks & launch positioning |
+| `awesome-design-md` | `.agents/ecosystem/ui-design/awesome-design-md/` | Brand reference `DESIGN.md` extraction |
+| `impeccable` | `.agents/ecosystem/ui-design/impeccable/` | Design craft critique & anti-slop polish |
+| `resvg-js` | `.agents/ecosystem/marketing/resvg-js/` | High-DPI SVG diagram rasterization |
 
 ## Executable Commands
 
 ```bash
-# 1. Single graphic -> 2x PNG with locked style DNA + IHDR verification
-node "$SKILL_DIR/scripts/render_graphic.mjs" \
-  --preset ig-portrait \
-  --template editorial-grid \
-  --html slides/slide_01.html \
-  --out exports/slide_01.png \
-  --scale 2 --wait-fonts
+# Single graphic -> 2x PNG + IHDR proof
+node "$SKILL_DIR/scripts/render_graphic.mjs" --preset ig-portrait --template sky-editorial --html slides/slide_01.html --out exports/slide_01.png --scale 2 --wait-fonts
 
-# 2. Batch carousel deck -> 2x PNGs + preview.html contact sheet
-node "$SKILL_DIR/scripts/render_carousel.mjs" \
-  --deck deck.json \
-  --ref style_lock.json \
-  --out-dir exports/carousel \
-  --preset ig-portrait --scale 2
+# Batch carousel deck -> 2x PNGs + preview.html contact sheet
+node "$SKILL_DIR/scripts/render_carousel.mjs" --deck deck.json --ref style_lock.json --out-dir exports/carousel --preset ig-portrait --scale 2
 
-# 3. Strict Visual QA (overflow, SVG <text> box overflow & collisions, WCAG 2.1 contrast, text overlap)
+# Strict SVG/WCAG/Overflow QA + 3-Viewport Responsive QA (1440/768/390)
 node "$SKILL_DIR/scripts/visual_qa.mjs" --mode web --html index.html --out-dir qa-output
-node "$SKILL_DIR/scripts/visual_qa.mjs" --mode graphic --preset ig-portrait --html slide.html --out-dir qa-output
+node "$SKILL_DIR/scripts/web_responsive_qa.mjs" --url http://127.0.0.1:3000 --out-dir qa-output
 ```
 
 ## Mandatory Proof-of-Artifact Rule
 
-Never claim a website, carousel, thumbnail, or cover looks clean from memory. Before finishing, print real terminal proof:
-- `ls -lh exports/*.png` verifying every file exists and is `> 20KB`
-- Exact `render_graphic.mjs` / `render_carousel.mjs` output showing exact pixel dimensions (`2160x2700`, `2560x1440`, etc.)
-- Exact `[PASS]` summary and exit code `0` from `visual_qa.mjs` (`svg=0`, `wcag=0`, `coll=0`, `overflow=0px`)
+Never claim UI, responsive layout, or graphics look clean from memory. Print real terminal proof before finishing: `ls -lh` (`PNG > 20KB`), exact `2x` pixel dimensions, `visual_qa.mjs` (`svg=0`, `wcag=0`, `coll=0`, `overflow=0px`), and `web_responsive_qa.mjs` (`qa_desktop.png`, `qa_tablet.png`, `qa_mobile.png`, exit `0`).

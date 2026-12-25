@@ -1,11 +1,11 @@
 ---
 name: neon-xhigh-media-video
-description: Broadcast-grade open-source AI video editing and motion graphics studio (Gemini 4 Neon Mode). Handles dual-stream ffprobe analysis, offline anti-repetition faster-whisper word captions, dead-air EDL cutting, punch-in zooms, B-roll/logo compositing, music ducking, EBU R128 -14 LUFS mastering, Hyperframes-first/Remotion/playwright-ffmpeg motion rendering, and strict 4x3 visual/audio QA.
+description: "Broadcast open-source AI video studio across 4 modes (raw-edit, faceless-reel, product-launch-reel, youtube-longform), style-locked captions/motion, -14 LUFS mastering, and 4x3 visual/audio QA."
 ---
 
-# Neon XHigh Media Video Studio (v3 Production Studio Edition)
+# Neon XHigh Media Video Studio (v4.0 All-Mode Broadcast Studio)
 
-Zero-paid-API, deterministic broadcast video editing and programmatic motion studio.
+Zero-paid-API deterministic video editing and programmatic motion studio covering 4 explicit modes (`raw-edit`, `faceless-reel`, `product-launch-reel`, `youtube-longform`).
 
 ## Mandatory `SKILL_DIR` Resolution
 
@@ -26,52 +26,46 @@ if [ -z "$SKILL_DIR" ]; then
 fi
 ```
 
-**Strict Rule:** Never create, stub, copy, or overwrite skill scripts (`probe_media.py`, `transcribe_captions.py`, `smart_cut_edl.py`, `auto_edit.py`, `motion_render.mjs`, `make_qa_sheet.py`) inside a user's project root. Always invoke them from `$SKILL_DIR/scripts/`.
+**Strict Rule:** Never create, stub, copy, or overwrite skill scripts inside a user project root. Always invoke them from `$SKILL_DIR/scripts/`.
 
-## Complete Production Pipeline
+## Pre-Render Blueprint Gate & Pipeline Modes
+
+Before editing or rendering video, read `$SKILL_DIR/references/VIDEO_MODES.md` (and `references/VIDEO_STUDIO_PLAYBOOK.md`):
+1. Lock **`docs/VIDEO_BLUEPRINT.md`** + **`docs/edl.json`** (or `docs/scenes.json`) + **`style_lock.json`** (from any of the 8 presets or `docs/DESIGN_SYSTEM.md`).
+2. Confirm **`render`** with the user before executing long encodes.
+3. For `product-launch-reel`, pass `--ref docs/DESIGN_SYSTEM.md` (or `style_lock.json`) into `ref_lock.py` -> `motion_render.mjs --style-lock` so video matches the web UI 1:1.
+
+## Complete Production Pipeline Commands
 
 ```bash
-# 1. Probe raw footage (BOTH video + audio streams, VFR, rotation, <720p guardrail)
+# 1. Probe raw footage (video + audio streams, VFR, rotation, <720p guardrail)
 python3 "$SKILL_DIR/scripts/probe_media.py" raw.mp4 --json
 
-# 2. Offline word-level captions + anti-repetition filter (optionally synced via --style-lock / --template)
-# Supports all 8 presets: editorial-grid, swiss-dark, bold-magazine, clean-saas, sky-editorial, cobalt-studio, emerald-creator, offwhite-electric
+# 2. Offline word-level captions + anti-repetition filter (English/Hindi/Hinglish; style-locked)
 python3 "$SKILL_DIR/scripts/transcribe_captions.py" raw.mp4 --out-dir build --aspect 9:16 --style-lock style_lock.json
 
-# 3. Dead-air silence analysis + alternating 1.0x <-> 1.08x punch-in zooms -> editable edl.json
-python3 "$SKILL_DIR/scripts/smart_cut_edl.py" raw.mp4 --out build/edl.json --words build/words.json --aspect 9:16
+# 3. Dead-air EDL + alternating 1.0x <-> 1.08x punch-in zooms -> docs/edl.json
+python3 "$SKILL_DIR/scripts/smart_cut_edl.py" raw.mp4 --out docs/edl.json --words build/words.json --aspect 9:16
 
-# 4. Deterministic broadcast edit (trim, zoom, captions, logo, B-roll, ducked music, -14 LUFS)
-python3 "$SKILL_DIR/scripts/auto_edit.py" \
-  --input raw.mp4 \
-  --edl build/edl.json \
-  --aspect 9:16 \
-  --captions build/captions.ass \
-  --music bed.mp3 \
-  --logo logo.png \
-  --out exports/final.mp4
+# 4. Broadcast render (trim, zooms, ASS captions, B-roll, logo, ducked music, -14 LUFS)
+python3 "$SKILL_DIR/scripts/auto_edit.py" --input raw.mp4 --edl docs/edl.json --aspect 9:16 --captions build/captions.ass --music bed.mp3 --logo logo.png --out exports/final.mp4
 
-# 5. Faceless multi-scene motion video synced to style_lock.json (Hyperframes-first -> Remotion -> playwright-ffmpeg)
-node "$SKILL_DIR/scripts/motion_render.mjs" \
-  --scenes "$SKILL_DIR/templates/faceless_scenes_sample.json" \
-  --style-lock style_lock.json \
-  --aspect 9:16 \
-  --out exports/motion.mp4
+# 5. Faceless / Product-Launch motion scenes (Hyperframes-first -> Remotion -> playwright-ffmpeg)
+node "$SKILL_DIR/scripts/motion_render.mjs" --scenes docs/scenes.json --style-lock style_lock.json --aspect 9:16 --out exports/motion.mp4
 
-# 6. Mandatory 4x3 timestamped contact sheet + strict silent-audio / black-frame / yuv420p QA
+# 6. Mandatory post-render QA gate (4x3 visual sheet + non-silent / non-black / yuv420p)
 python3 "$SKILL_DIR/scripts/make_qa_sheet.py" exports/final.mp4 --out exports/qa_sheet.png
 ```
 
-## Editing Guardrails
+## External Ecosystem Hooks (Lazy-Load Only During Video/Motion Phase)
 
-- Never ship non-`yuv420p` video, missing audio streams, silent exports (`mean_volume <= -60 dB`), or `>35%` black frames.
-- Never upscale SD (`<720p`) footage silently without acknowledging the guardrail warning (or passing `--allow-sd` intentionally).
-- For complete workflows (raw reels, faceless explainers, YouTube long-form chapters, matching 4:5 cover + thumbnail packs), read `$SKILL_DIR/references/VIDEO_STUDIO_PLAYBOOK.md`.
-- If `faster-whisper` / `auto-editor` / `scenedetect` are missing, run `bash scripts/bootstrap.sh --media`.
+| Hook | Path | Purpose |
+|---|---|---|
+| `hyperframes` | `.agents/ecosystem/video-editing/hyperframes/` | Preferred HTML-to-video motion engine & transitions |
+| `remotion-skills` | `.agents/ecosystem/video-editing/remotion-skills/` | React video compositions & Remotion best practices |
+| `rea-video` | `.agents/ecosystem/video-editing/rea-video/` | Reference video pacing & shot deconstruction |
+| `faster-whisper` / `auto-editor` / `scenedetect` | `.agents/ecosystem/video-editing/` (`.venv`) | Offline captions, dead-air cuts & shot boundary detection |
 
 ## Mandatory Proof-of-Artifact Rule
 
-Never claim a video render, edit, caption burn-in, or audio master succeeded from memory. Before finishing, print real terminal proof:
-- `ls -lh exports/*.mp4 exports/*.png`
-- Exact `probe_media.py <final.mp4> --json` output confirming resolution, `pix_fmt: yuv420p`, duration, and audio stream
-- Exact `[PASS]` summary and exit code `0` from `make_qa_sheet.py` (showing `mean_vol`, `black %`, and `qa_sheet.png > 20KB`)
+Never claim a video render, caption burn-in, or master succeeded from memory. Before finishing, print real terminal proof: `ls -lh exports/*.mp4 exports/*.png`, `probe_media.py <final.mp4> --json` output (`yuv420p`, audio stream present), and exact `[PASS]` output (`exit 0`) from `make_qa_sheet.py`.

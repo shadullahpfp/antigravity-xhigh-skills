@@ -1,0 +1,31 @@
+{
+  "version": "4.0",
+  "mode": "xhigh",
+  "label": "XHigh Studio Mode (Frontier / Reasoning Models)",
+  "active_mcps": [
+    "context7",
+    "chrome-devtools",
+    "playwright"
+  ],
+  "optional_mcps": [
+    "serena",
+    "filesystem",
+    "fetch",
+    "github"
+  ],
+  "serena_requirements": {
+    "headless_flag": "web_dashboard_open_on_launch: false"
+  },
+  "lazy_load_pillars": 4,
+  "max_files_per_turn": 8,
+  "parallel_subagents": true,
+  "two_strike_reset": {
+    "enabled": true,
+    "max_identical_errors": 2,
+    "recovery_actions": [
+      "Stop guessing after 2 consecutive identical failures.",
+      "Inspect exact stderr, re-check versions with pkg_version_gate.mjs and context7 MCP, then isolate minimal repro."
+    ]
+  },
+  "prompt_budget_notes": "Full multi-pillar orchestration with parallel visual/security verification and cross-asset style_lock.json sync."
+}

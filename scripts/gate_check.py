@@ -25,6 +25,7 @@ from typing import Callable
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKILL_NAMES = [
     "opus-xhigh-architect",
+    "agency-web-designer",
     "carbon-xhigh-engineer",
     "sonnet-xhigh-design-craft",
     "neon-xhigh-media-video",
@@ -33,10 +34,20 @@ SKILL_DIRS = [REPO_ROOT / name for name in SKILL_NAMES]
 CHECK_SETUP = REPO_ROOT / "scripts" / "check_setup.py"
 BOOTSTRAP = REPO_ROOT / "scripts" / "bootstrap.sh"
 REF_LOCK = REPO_ROOT / "scripts" / "ref_lock.py"
+VALIDATE_SKILLS = REPO_ROOT / "scripts" / "validate_skills.py"
+MCP_DOCTOR = REPO_ROOT / "scripts" / "mcp_doctor.py"
+SYNC_ECOSYSTEM = REPO_ROOT / "scripts" / "sync_ecosystem.py"
+PKG_GATE = REPO_ROOT / "scripts" / "pkg_version_gate.mjs"
+CLEAN_DEV = REPO_ROOT / "scripts" / "clean_dev.sh"
+SEC_PROBE = REPO_ROOT / "scripts" / "security_probe.sh"
 GATE = REPO_ROOT / "scripts" / "gate_check.py"
 INSTALL_SH = REPO_ROOT / "install.sh"
+START_PROMPT = REPO_ROOT / "START_PROMPT.md"
 RECOMMENDED_MCP = REPO_ROOT / "configs" / "recommended-mcp.json"
+ECOSYSTEM_REGISTRY = REPO_ROOT / "configs" / "ecosystem_25_registry.json"
 STYLE_LOCK_SCHEMA = REPO_ROOT / "configs" / "style_lock.schema.json"
+PROFILE_LEAN = REPO_ROOT / "configs" / "profiles" / "lean.json"
+PROFILE_XHIGH = REPO_ROOT / "configs" / "profiles" / "xhigh.json"
 OPEN_SOURCE_STACK = REPO_ROOT / "configs" / "OPEN_SOURCE_STACK.md"
 README_MD = REPO_ROOT / "README.md"
 
@@ -259,7 +270,27 @@ def run_phase1() -> bool:
         for d in ("scripts", "configs", *SKILL_NAMES):
             if not (REPO_ROOT / d).is_dir():
                 missing.append(d)
-        for f in (INSTALL_SH, CHECK_SETUP, BOOTSTRAP, GATE, RECOMMENDED_MCP, OPEN_SOURCE_STACK, REPO_ROOT / ".gitignore"):
+        for f in (
+            INSTALL_SH,
+            START_PROMPT,
+            CHECK_SETUP,
+            BOOTSTRAP,
+            REF_LOCK,
+            VALIDATE_SKILLS,
+            MCP_DOCTOR,
+            SYNC_ECOSYSTEM,
+            PKG_GATE,
+            CLEAN_DEV,
+            SEC_PROBE,
+            GATE,
+            RECOMMENDED_MCP,
+            ECOSYSTEM_REGISTRY,
+            STYLE_LOCK_SCHEMA,
+            PROFILE_LEAN,
+            PROFILE_XHIGH,
+            OPEN_SOURCE_STACK,
+            REPO_ROOT / ".gitignore",
+        ):
             if not f.is_file():
                 missing.append(str(f.relative_to(REPO_ROOT)))
         for s in SKILL_DIRS:
@@ -298,11 +329,57 @@ def run_phase1() -> bool:
                     return False, f"bootstrap --plugins missed '{key}'"
         return True, "merge preserved existing user MCP entries"
 
+    def check_ecosystem_registry() -> tuple[bool, str]:
+        try:
+            reg = json.loads(ECOSYSTEM_REGISTRY.read_text(encoding="utf-8"))
+        except Exception as exc:
+            return False, f"invalid ecosystem_25_registry.json: {exc}"
+        tools = reg.get("tools", [])
+        if len(tools) != 25:
+            return False, f"expected 25 tools in ecosystem_25_registry.json, found {len(tools)}"
+        valid_pillars = set(SKILL_NAMES)
+        valid_cats = {"vibe-coding", "ui-design", "security", "marketing", "video-editing"}
+        valid_tiers = {"core-lean", "extended-xhigh"}
+        valid_methods = {"git-shallow", "npx", "uvx", "pip"}
+        by_id = {}
+        for t in tools:
+            for k in ("id", "repo_url", "pillar", "category", "tier", "install_method", "target_dir", "status"):
+                if not t.get(k):
+                    return False, f"tool '{t.get('id')}' missing required field '{k}'"
+            if t["pillar"] not in valid_pillars:
+                return False, f"tool '{t['id']}' has invalid pillar '{t['pillar']}'"
+            if t["category"] not in valid_cats:
+                return False, f"tool '{t['id']}' has invalid category '{t['category']}'"
+            if t["tier"] not in valid_tiers:
+                return False, f"tool '{t['id']}' has invalid tier '{t['tier']}'"
+            if t["install_method"] not in valid_methods:
+                return False, f"tool '{t['id']}' has invalid install_method '{t['install_method']}'"
+            by_id[t["id"]] = t
+        for web_id in ("impeccable", "ui-ux-pro-max-skill", "awesome-design-md", "vercel-agent-skills"):
+            if web_id not in by_id or by_id[web_id]["pillar"] != "agency-web-designer":
+                return False, f"expected '{web_id}' mapped to 'agency-web-designer'"
+        return True, "25 verified tools mapped across all 5 pillars"
+
     checks.append(("phase1.layout", check_layout))
     checks.append(("phase1.mcp_pack", check_mcp_pack))
+    checks.append(("phase1.ecosystem_registry", check_ecosystem_registry))
     checks.append(("phase1.style_lock_schema", lambda: check_json_file(STYLE_LOCK_SCHEMA)))
+    checks.append(("phase1.profile_lean", lambda: check_json_file(PROFILE_LEAN)))
+    checks.append(("phase1.profile_xhigh", lambda: check_json_file(PROFILE_XHIGH)))
     checks.append(("phase1.ref_lock.syntax", lambda: check_py_syntax_and_stubs(REF_LOCK)))
     checks.append(("phase1.ref_lock.help", lambda: check_help_flag(REF_LOCK)))
+    checks.append(("phase1.validate_skills.syntax", lambda: check_py_syntax_and_stubs(VALIDATE_SKILLS)))
+    checks.append(("phase1.validate_skills.help", lambda: check_help_flag(VALIDATE_SKILLS)))
+    checks.append(("phase1.mcp_doctor.syntax", lambda: check_py_syntax_and_stubs(MCP_DOCTOR)))
+    checks.append(("phase1.mcp_doctor.help", lambda: check_help_flag(MCP_DOCTOR)))
+    checks.append(("phase1.sync_ecosystem.syntax", lambda: check_py_syntax_and_stubs(SYNC_ECOSYSTEM)))
+    checks.append(("phase1.sync_ecosystem.help", lambda: check_help_flag(SYNC_ECOSYSTEM)))
+    checks.append(("phase1.pkg_gate.syntax", lambda: check_js_syntax_and_stubs(PKG_GATE)))
+    checks.append(("phase1.pkg_gate.help", lambda: check_help_flag(PKG_GATE)))
+    checks.append(("phase1.clean_dev.syntax", lambda: check_bash_syntax_and_stubs(CLEAN_DEV)))
+    checks.append(("phase1.clean_dev.help", lambda: check_help_flag(CLEAN_DEV)))
+    checks.append(("phase1.security_probe.syntax", lambda: check_bash_syntax_and_stubs(SEC_PROBE)))
+    checks.append(("phase1.security_probe.help", lambda: check_help_flag(SEC_PROBE)))
     checks.append(("phase1.check_setup.syntax", lambda: check_py_syntax_and_stubs(CHECK_SETUP)))
     checks.append(("phase1.check_setup.help", lambda: check_help_flag(CHECK_SETUP)))
     checks.append(("phase1.check_setup.json", check_setup_json))
@@ -1261,6 +1338,213 @@ def run_phase3_smoke() -> bool:
         return True, f"captions E8A854/A3C824 + cobalt motion 1080x1920 ({mi['size_bytes'] // 1024}KB) + task_router ok"
 
     check("e2e.neon.signature_sync", t_neon_signature_sync)
+
+    # 11. v4.0 Model-Adaptive Guardrails, Symlink MCP Doctor, Responsive QA, Security Probe & Installer Modes
+    def t_v4_guardrails_and_modes() -> tuple[bool, str]:
+        # A. validate_skills.py positive + negative unquoted colon auto-fix check
+        rc, out, err = run_args([sys.executable, str(VALIDATE_SKILLS)], timeout=20)
+        if rc != 0:
+            return False, f"validate_skills failed on repo: {err or out}"
+        bad_skill_root = SMOKE_DIR / "bad_skills"
+        bs = bad_skill_root / "demo-broken"
+        bs.mkdir(parents=True, exist_ok=True)
+        (bs / "SKILL.md").write_text(
+            "---\nname: demo-broken\ndescription: broken: unquoted colon description\n---\n"
+            ".agents/skills/demo-broken ~/.gemini/config/skills/demo-broken ./demo-broken\n"
+            "Never copy to project root.\nProof-of-Artifact.\n",
+            encoding="utf-8",
+        )
+        rc_bad, _, _ = run_args([sys.executable, str(VALIDATE_SKILLS), "--root", str(bad_skill_root)], timeout=20)
+        if rc_bad == 0:
+            return False, "validate_skills did NOT fail on unquoted ': ' YAML description"
+        rc_fix, out_fix, err_fix = run_args(
+            [sys.executable, str(VALIDATE_SKILLS), "--root", str(bad_skill_root), "--fix"], timeout=20
+        )
+        if rc_fix != 0:
+            return False, f"validate_skills --fix did not repair YAML colon: {err_fix or out_fix}"
+
+        # B. mcp_doctor.py dry-run + real temp symlink + Serena headless auto-fix check
+        for m in ("lean", "xhigh"):
+            rc, out, err = run_args([sys.executable, str(MCP_DOCTOR), "--mode", m, "--dry-run"], timeout=20)
+            if rc != 0:
+                return False, f"mcp_doctor --mode {m} --dry-run failed: {err or out}"
+
+        mcp_tmp = SMOKE_DIR / "mcp_sym_test"
+        mcp_tmp.mkdir(parents=True, exist_ok=True)
+        real_cfg = mcp_tmp / "real_mcp_config.json"
+        link_cfg = mcp_tmp / "mcp_config.json"
+        real_cfg.write_text(
+            json.dumps({"mcpServers": {"context7": {"command": "npx", "args": ["-y", "@upstash/context7-mcp@latest"]}}}),
+            encoding="utf-8",
+        )
+        link_cfg.symlink_to(real_cfg)
+        serena_yml = mcp_tmp / "serena_config.yml"
+        serena_yml.write_text("web_dashboard: true\nweb_dashboard_open_on_launch: true\n", encoding="utf-8")
+
+        rc, out, err = run_args(
+            [
+                sys.executable,
+                str(MCP_DOCTOR),
+                "--mode",
+                "xhigh",
+                "--with-serena",
+                "--config",
+                str(link_cfg),
+                "--serena-config",
+                str(serena_yml),
+                "--json",
+            ],
+            timeout=20,
+        )
+        if rc != 0:
+            return False, f"mcp_doctor --mode xhigh symlink write failed: {err or out}"
+        if not link_cfg.is_symlink():
+            return False, "mcp_doctor broke symlink on mcp_config.json"
+        if not list(mcp_tmp.glob("real_mcp_config.json.*.bak")):
+            return False, "mcp_doctor did not create timestamped .bak backup"
+        if "web_dashboard_open_on_launch: false" not in serena_yml.read_text(encoding="utf-8"):
+            return False, "mcp_doctor did not enforce web_dashboard_open_on_launch: false"
+
+        rc, out, err = run_args(
+            [sys.executable, str(MCP_DOCTOR), "--mode", "lean", "--config", str(link_cfg), "--serena-config", str(serena_yml), "--json"],
+            timeout=20,
+        )
+        if rc != 0:
+            return False, f"mcp_doctor --mode lean symlink write failed: {err or out}"
+        lean_servers = sorted(json.loads(real_cfg.read_text(encoding="utf-8")).get("mcpServers", {}).keys())
+        if lean_servers != ["chrome-devtools", "context7"]:
+            return False, f"mcp_doctor --mode lean unexpected servers: {lean_servers}"
+
+        # C. pkg_version_gate.mjs offline + clean_dev.sh --check-only
+        rc, out, err = run_args(
+            ["node", str(PKG_GATE), "--package-json", str(REPO_ROOT / "package.json"), "--offline", "--json"],
+            timeout=20,
+        )
+        if rc != 0 or len(json.loads(out).get("checked", [])) < 4:
+            return False, f"pkg_version_gate --offline failed: {err or out}"
+
+        rc, out, err = run_args(["bash", str(CLEAN_DEV), "--dir", str(REPO_ROOT), "--check-only"], timeout=20)
+        if rc != 0:
+            return False, f"clean_dev --check-only failed: {err or out}"
+
+        # D. security_probe.sh real HTTP 401 pass + 200 reject check
+        class AuthProbeHandler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):  # noqa: N802
+                code = 401 if self.path == "/protected" else 200
+                self.send_response(code)
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+            def log_message(self, format, *args):  # noqa: A002
+                return
+
+        srv = http.server.HTTPServer(("127.0.0.1", 0), AuthProbeHandler)
+        p_port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            rc_401, out_401, err_401 = run_args(["bash", str(SEC_PROBE), f"http://127.0.0.1:{p_port}/protected"], timeout=15)
+            if rc_401 != 0:
+                return False, f"security_probe failed on 401 protected route: {err_401 or out_401}"
+            rc_200, _, _ = run_args(["bash", str(SEC_PROBE), f"http://127.0.0.1:{p_port}/open"], timeout=15)
+            if rc_200 == 0:
+                return False, "security_probe did NOT reject unprotected 200 route"
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+        # E. agency-web-designer/scripts/web_responsive_qa.mjs (3 viewports clean + intentional overflow fail)
+        awd_qa = REPO_ROOT / "agency-web-designer" / "scripts" / "web_responsive_qa.mjs"
+        rqa_out = SMOKE_DIR / "v4_resp_qa"
+        rc, out, err = run_args(
+            [
+                "node",
+                str(awd_qa),
+                "--html",
+                str(REPO_ROOT / "sonnet-xhigh-design-craft" / "templates" / "website_editorial.html"),
+                "--viewports",
+                "1440x900,768x1024,390x844",
+                "--out-dir",
+                str(rqa_out),
+            ],
+            timeout=90,
+        )
+        if rc != 0:
+            return False, f"agency-web-designer web_responsive_qa failed: {err or out}"
+        for shot in ("qa_desktop.png", "qa_tablet.png", "qa_mobile.png", "responsive_qa_report.json"):
+            if not (rqa_out / shot).is_file():
+                return False, f"web_responsive_qa missing {shot}"
+
+        bad_overflow = SMOKE_DIR / "bad_overflow.html"
+        bad_overflow.write_text(
+            '<!DOCTYPE html><html><body style="margin:0;"><h1>Wide</h1><div style="width:1800px;height:80px;">overflow</div><p>Body text > 20 characters.</p></body></html>',
+            encoding="utf-8",
+        )
+        rc_ov, _, _ = run_args(
+            ["node", str(awd_qa), "--html", str(bad_overflow), "--viewports", "390x844", "--out-dir", str(SMOKE_DIR / "v4_bad_ov")],
+            timeout=60,
+        )
+        if rc_ov == 0:
+            return False, "agency-web-designer web_responsive_qa did NOT reject horizontal overflow"
+
+        # Verify agency-web-designer token budget < 1400 via validate_skills --json
+        rc_vs, out_vs, err_vs = run_args([sys.executable, str(VALIDATE_SKILLS), "--max-tokens", "1400", "--json"], timeout=20)
+        if rc_vs != 0:
+            return False, f"validate_skills --max-tokens 1400 failed: {err_vs or out_vs}"
+
+        # F. sync_ecosystem.py --dry-run (lean=7, full=25) & --verify
+        rc, out, err = run_args([sys.executable, str(SYNC_ECOSYSTEM), "--mode", "lean", "--dry-run", "--json"], timeout=20)
+        if rc != 0 or json.loads(out).get("count") != 7:
+            return False, f"sync_ecosystem --mode lean --dry-run unexpected: {err or out}"
+        rc, out, err = run_args([sys.executable, str(SYNC_ECOSYSTEM), "--mode", "full", "--dry-run", "--json"], timeout=20)
+        if rc != 0 or json.loads(out).get("count") != 25:
+            return False, f"sync_ecosystem --mode full --dry-run unexpected: {err or out}"
+        rc, out, err = run_args([sys.executable, str(SYNC_ECOSYSTEM), "--category", "ui-design", "--verify"], timeout=20)
+        if rc != 0:
+            return False, f"sync_ecosystem --verify failed: {err or out}"
+
+        # G. task_router 5-pillar routing + install.sh --mode lean (--dry-run + isolated --target --skip-mcp --ecosystem none)
+        router = REPO_ROOT / "opus-xhigh-architect" / "scripts" / "task_router.py"
+        rc, out, err = run_args([sys.executable, str(router), "--start", "--mode", "lean", "--json"], timeout=20)
+        if rc != 0:
+            return False, f"task_router --mode lean failed: {err or out}"
+        rt = json.loads(out)
+        if sorted(rt.get("recommended_mcp", [])) != ["chrome-devtools", "context7"] or rt.get("execution_constraints", {}).get("lazy_load_pillars") != 1:
+            return False, f"task_router lean constraints mismatch: {rt}"
+
+        rc, out, err = run_args([sys.executable, str(router), "--task", "redesign website landing page responsive UI", "--json"], timeout=20)
+        if rc != 0 or "agency-web-designer" not in json.loads(out).get("skill_chain", []):
+            return False, f"task_router web task missed agency-web-designer: {err or out}"
+
+        rc, out, err = run_args([sys.executable, str(router), "--task", "make 4:5 carousel and thumbnail", "--json"], timeout=20)
+        if rc != 0 or "sonnet-xhigh-design-craft" not in json.loads(out).get("skill_chain", []):
+            return False, f"task_router carousel task missed sonnet-xhigh-design-craft: {err or out}"
+
+        rc, out, err = run_args(["bash", str(INSTALL_SH), "--mode", "lean", "--dry-run"], timeout=20)
+        if rc != 0:
+            return False, f"install.sh --mode lean --dry-run failed: {err or out}"
+
+        inst_v4 = SMOKE_DIR / "v4_install_target"
+        rc, out, err = run_args(
+            ["bash", str(INSTALL_SH), "--mode", "lean", "--ecosystem", "none", "--target", str(inst_v4), "--skip-mcp"], timeout=30
+        )
+        if rc != 0:
+            return False, f"install.sh --mode lean --target failed: {err or out}"
+        for req_p in (
+            inst_v4 / "START_PROMPT.md",
+            inst_v4 / ".agents" / "rules" / "start-router.md",
+            inst_v4 / ".agents" / "skills" / "agency-web-designer" / "SKILL.md",
+            inst_v4 / ".agents" / "skills" / "configs" / "ecosystem_25_registry.json",
+            inst_v4 / ".agents" / "skills" / "configs" / "profiles" / "lean.json",
+            inst_v4 / ".agents" / "skills" / "scripts" / "sync_ecosystem.py",
+        ):
+            if not req_p.is_file():
+                return False, f"v4 install missing {req_p}"
+
+        return True, "5 pillars validated (<1400 tok), 25-tool ecosystem sync, symlink mcp_doctor+serena, pkg_gate, clean_dev, 401/200 probe, 3-viewport QA (+overflow fail), router & installer ok"
+
+    check("e2e.v4.guardrails_and_modes", t_v4_guardrails_and_modes)
 
     if all_ok:
         shutil.rmtree(SMOKE_DIR, ignore_errors=True)
