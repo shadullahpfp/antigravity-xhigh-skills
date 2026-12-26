@@ -43,10 +43,11 @@ fi
    ```bash
    bash "$SKILL_DIR/../scripts/clean_dev.sh" --dir . --ports 3000,3001
    ```
-4. **Pre-Deploy Security Audit:** Read `$SKILL_DIR/references/SECURITY_AUDIT_PROTOCOL.md` and run static + runtime probes:
+4. **Pre-Deploy Security & Deterministic Gate Loop:** Read `$SKILL_DIR/references/SECURITY_AUDIT_PROTOCOL.md`, implement real working handlers (zero `TODO`, `pass`, or stubbed UI buttons), and verify every change BEFORE conventional commits:
    ```bash
    python3 "$SKILL_DIR/scripts/security_audit.py" .
    python3 "$SKILL_DIR/scripts/loop_gate.py" .
+   python3 "$SKILL_DIR/../scripts/gate_check.py"
    python3 "$SKILL_DIR/scripts/api_smoke.py" --url http://127.0.0.1:3000/api/health --expect-status 200 --expect-keys ok
    bash "$SKILL_DIR/../scripts/security_probe.sh" http://127.0.0.1:3000/api/projects
    ```

@@ -47,11 +47,12 @@ Read `$SKILL_DIR/references/ANTI_SLOP_STANDARDS.md` before editing UI code:
 - Enforce crisp `1px` hairline borders, editorial whitespace, keyboard focus states, domain-specific copy, and responsive layouts at `1440px`, `768px`, and `390px` (clean mobile nav/bottom bar, touch targets `>= 44px`).
 
 ### Phase 3 — Automated Visual Browser QA & Self-Healing Loop
-Inspect the live server (`http://localhost:3000`) with **Chrome DevTools MCP** AND:
+Inspect the live server (`http://localhost:3000`) with **Chrome DevTools MCP** AND BOTH Playwright verification scripts:
 ```bash
 node "$SKILL_DIR/scripts/web_responsive_qa.mjs" --url http://127.0.0.1:3000 --viewports 1440x900,768x1024,390x844 --out-dir qa-output
+node "$SKILL_DIR/../sonnet-xhigh-design-craft/scripts/visual_qa.mjs" --mode web --url http://127.0.0.1:3000 --out-dir qa-output
 ```
-Verify across every viewport: `0` console/page errors, `scrollWidth <= innerWidth`, visible `<h1>`, non-empty content, and `img.complete && img.naturalWidth > 0`. Visually inspect `qa_desktop.png`, `qa_tablet.png`, and `qa_mobile.png`.
+Verify across desktop (`1440x900`) + mobile (`390x844`): `0` console/page errors, `0` WCAG AA contrast failures (`>= 4.5:1`), `scrollWidth <= innerWidth`, visible `<h1>`, non-empty content, hero-vs-content surface separation, and `img.complete && img.naturalWidth > 0`. Visually inspect `qa_desktop.png`, `qa_tablet.png`, and `qa_mobile.png` before claiming completion.
 - **`lean` mode:** max `2` polish loops fixing layout breaks, overflow, contrast, and spacing.
 - **`xhigh` mode:** full agency critique (typography rhythm, density, micro-states, empty/loading states).
 

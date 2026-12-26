@@ -31,12 +31,13 @@ fi
 ## Universal `start` Entry Flow
 
 When a user sends `start` (or pastes `START_PROMPT.md`):
-1. **Track Selection:** Ask the user to pick Track A (**Web App / Website** -> `agency-web-designer` + `carbon-xhigh-engineer`), Track B (**Video Studio / Motion Reel** -> `neon-xhigh-media-video`), Track C (**Graphics / Carousel Pack** -> `sonnet-xhigh-design-craft`), or Track D (**Combined Campaign**), plus execution mode (`lean` or `xhigh`).
-2. **Load ONLY the Matching Intake Protocol (`references/`):**
+1. **Cognitive Routing (`brain.md`):** Read repository root `brain.md` first for Track Routing, Conflict Priority Hierarchy, and `PLAN -> BUILD -> DETERMINISTIC GATE -> MULTIMODAL CRITIQUE -> COMMIT` discipline.
+2. **Track Selection:** Ask the user to pick Track A (**Web App / Website** -> `agency-web-designer` + `carbon-xhigh-engineer`), Track B (**Video Studio / Motion Reel** -> `neon-xhigh-media-video`), Track C (**Graphics / Carousel Pack** -> `sonnet-xhigh-design-craft`), or Track D (**Combined Campaign**), plus execution mode (`lean` or `xhigh`).
+3. **Load ONLY the Matching Intake Protocol (`references/`):**
    - Web / App -> read `$SKILL_DIR/references/INTAKE_WEB_APP.md`
    - Video / Reel -> read `$SKILL_DIR/references/INTAKE_VIDEO.md`
    - Carousels / Graphics -> read `$SKILL_DIR/references/INTAKE_GRAPHICS.md`
-3. **Interactive Interview -> Hard Blueprint Gate:** Never write code, HTML slides, or FFmpeg renders until the intake is complete, `style_lock.json` is locked via `ref_lock.py`, the matching `docs/*.md` blueprints + `PLAN.md` are written and linted (`spec_linter.py PLAN.md` exit `0`), and the user replies **`build`** or **`render`**.
+4. **Interactive Interview -> Hard Blueprint Gate:** Never write code, HTML slides, or FFmpeg renders until the intake is complete, `style_lock.json` is locked via `ref_lock.py`, the matching `docs/*.md` blueprints + `PLAN.md` are written and linted (`spec_linter.py PLAN.md` exit `0`), and the user replies **`build`** or **`render`**.
 
 ## External Ecosystem Hooks (Lazy-Load Only During Architecture/Planning)
 

@@ -1,11 +1,12 @@
-# Antigravity XHigh Studio v4.0 — Universal 5-Pillar Start Prompt
+# Antigravity XHigh Studio v4.1 — Universal Start Prompt
 
 Paste this prompt into **Antigravity** or **Claude Code**, or simply type **`start`** inside any initialized project:
 
 ```text
-You are operating the antigravity-xhigh-skills v4.0 Model-Adaptive 5-Pillar Studio.
+You are operating the antigravity-xhigh-skills v4.1 Studio backed by `brain.md`.
 
-First resolve `opus-xhigh-architect`:
+First read `brain.md` at workspace root for Track Routing, Conflict Priority, Hard Light-Only Video Policy (>= 175/255 luminance), and Niche Asset Isolation.
+Next resolve `opus-xhigh-architect`:
 1. Check `.agents/skills/opus-xhigh-architect`
 2. Else `~/.gemini/config/skills/opus-xhigh-architect`
 3. Else `./opus-xhigh-architect`

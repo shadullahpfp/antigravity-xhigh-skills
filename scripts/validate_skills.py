@@ -180,18 +180,40 @@ def validate_skill_file(
 
 def discover_skill_files(root: pathlib.Path) -> list[pathlib.Path]:
     found: list[pathlib.Path] = []
-    for sub in sorted(root.iterdir()):
-        if not sub.is_dir() or sub.name.startswith((".", "node_modules", "__pycache__")):
-            continue
-        for entry in sub.iterdir():
-            if entry.is_file() and entry.name.lower() == "skill.md":
-                found.append(entry)
-                break
+    search_roots = [root]
+    if (root / "skills").is_dir():
+        search_roots.append(root / "skills")
+    seen: set[pathlib.Path] = set()
+    for base in search_roots:
+        for sub in sorted(base.iterdir()):
+            if not sub.is_dir() or sub.name.startswith((".", "node_modules", "__pycache__")):
+                continue
+            for entry in sub.iterdir():
+                if entry.is_file() and entry.name.lower() == "skill.md":
+                    resolved = entry.resolve()
+                    if resolved not in seen:
+                        found.append(entry)
+                        seen.add(resolved)
+                    break
     return found
 
 
+def check_brain_routing(brain_path: pathlib.Path, required_skills: list[str]) -> tuple[bool, list[str]]:
+    issues: list[str] = []
+    if not brain_path.is_file():
+        return False, [f"brain.md missing at {brain_path}"]
+    text = brain_path.read_text(encoding="utf-8")
+    for s in required_skills:
+        if s not in text:
+            issues.append(f"core skill '{s}' is not registered in {brain_path.name}")
+    low = text.lower()
+    if "175" not in text or "light-only" not in low:
+        issues.append(f"{brain_path.name} missing Hard Light-Only Video Policy (>= 175 luminance floor)")
+    return len(issues) == 0, issues
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validate SKILL.md YAML frontmatter, token budgets, and studio rules.")
+    parser = argparse.ArgumentParser(description="Validate SKILL.md YAML frontmatter, token budgets, and brain.md routing.")
     parser.add_argument("--root", default=str(REPO_ROOT), help="Directory containing skill folders (default: repo root).")
     parser.add_argument(
         "--skills",
@@ -249,10 +271,24 @@ def main() -> int:
             return 1
         results = [validate_skill_file(p, max_tokens=args.max_tokens, apply_fix=args.fix) for p in skill_files]
 
-    ok = all(r["ok"] for r in results)
+    brain_report: dict[str, Any] | None = None
+    brain_path = root / "brain.md"
+    if root == REPO_ROOT or brain_path.is_file():
+        checked_core = requested_skills if requested_skills else sorted(CORE_STUDIO_SKILLS | {
+            r["skill"] for r in results if r.get("core_studio")
+        })
+        b_ok, b_issues = check_brain_routing(brain_path, checked_core)
+        brain_report = {"path": str(brain_path), "ok": b_ok, "issues": b_issues, "checked_skills": checked_core}
+    else:
+        b_ok = True
+
+    ok = all(r["ok"] for r in results) and b_ok
 
     if args.json:
-        print(json.dumps({"ok": ok, "root": str(root), "skills": results}, indent=2))
+        payload: dict[str, Any] = {"ok": ok, "root": str(root), "skills": results}
+        if brain_report is not None:
+            payload["brain"] = brain_report
+        print(json.dumps(payload, indent=2))
     else:
         for r in results:
             if not r["ok"]:
@@ -266,6 +302,11 @@ def main() -> int:
                 print(f"       - {iss}")
             for warn in r.get("warnings", []):
                 print(f"       [warn] {warn}")
+        if brain_report is not None:
+            b_tag = "PASS" if brain_report["ok"] else "FAIL"
+            print(f"[{b_tag}] {'brain.md':<28} ({len(brain_report['checked_skills'])} core skills registered)")
+            for b_iss in brain_report["issues"]:
+                print(f"       - {b_iss}")
         warn_cnt = sum(1 for r in results if r["ok"] and r.get("warnings"))
         warn_suffix = f" ({warn_cnt} third-party warn)" if warn_cnt else ""
         print(f"\n[{'PASS' if ok else 'FAIL'}] Validated {len(results)} SKILL.md files{warn_suffix}.")

@@ -1,117 +1,155 @@
-# antigravity-xhigh-skills — v4.0 Model-Adaptive 5-Pillar Studio
+<div align="center">
 
-**Zero-paid-API, 100% open-source executable Agent Skills engine with Model-Adaptive Execution (`lean` vs `xhigh`), 5 Core Studio Pillars, Lazy-Loaded 25-Tool Ecosystem Integration, Universal `start` Entry, Deep Blueprint Locking, and 8 Visual Presets.**
+# ANTIGRAVITY xHIGH SKILLS
 
-Built so both **fast/free models** (`lean` mode) and **frontier models** (`xhigh` mode) reliably ship production apps, agency websites, 4:5 carousels, and mastered 9:16 / 16:9 videos:
+**Production-tested open-source cognitive router (`brain.md`), specialist agent skills, automated Playwright/FFmpeg quality gates, and loop-engineering workflows for Google Antigravity & Claude Code.**
 
-1. **`opus-xhigh-architect`** — Universal `start` entry brain, `--mode lean|xhigh` router, deep interactive discovery (`INTAKE_WEB_APP.md`, `INTAKE_VIDEO.md`, `INTAKE_GRAPHICS.md`), complete `docs/` blueprints, and `spec_linter.py`
-2. **`agency-web-designer`** — Dedicated web UI/UX pillar: `awesome-design-md` / `uipro` / `ref_lock.py` brand token extraction, Anti-AI-Slop rules (`impeccable` + `vercel-labs`), Copy Humanizer, and 3-viewport browser QA (`1440x900`, `768x1024`, `390x844`)
-3. **`carbon-xhigh-engineer`** — Live npm major-drift checks (`pkg_version_gate.mjs`), stale port/cache recovery (`clean_dev.sh`), pre-deploy auth probes (`security_probe.sh`), static security audits, and CI loops (`loop_gate.py`)
-4. **`sonnet-xhigh-design-craft`** — Agency-grade 4:5 IG carousels, 9:16 safe-zone Reel covers, YouTube thumbnails, SVG diagrams, Human Copy rules, and 8 visual preset kits with strict SVG/WCAG pixel audits
-5. **`neon-xhigh-media-video`** — 4 explicit video modes (`raw-edit`, `faceless-reel`, `product-launch-reel`, `youtube-longform`), dead-air EDL cutting, offline `faster-whisper` anti-repetition word captions, Hyperframes/Remotion/Playwright-FFmpeg motion scenes, `-14 LUFS`, and 4×3 visual/audio QA
+Build high-fashion websites, editorial carousels, and sunlit 3D voice-synced documentaries alongside [`docu-studio`](https://github.com/shadullahpfp/docu-studio) — zero paid APIs, zero AI slop.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-111113.svg)](LICENSE)
+[![CI Hygiene & Gates](https://github.com/shadullahpfp/antigravity-xhigh-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/shadullahpfp/antigravity-xhigh-skills/actions/workflows/ci.yml)
+[![Core Pillars: 5](https://img.shields.io/badge/Core%20Skill%20Models-5-FF4D1A.svg)](brain.md)
+[![Router: brain.md](https://img.shields.io/badge/Cognitive%20Router-brain.md-1565D8.svg)](brain.md)
+[![Light-Editorial Gate >= 175](https://img.shields.io/badge/Luminance%20Gate-%E2%89%A5%20175%2F255-0D7A63.svg)](brain.md)
+
+</div>
 
 ---
 
-## 1-Command Quickstart (`--mode lean` or `--mode xhigh`)
+## 30-Second Quickstart
+
+**Option A — One-line remote install into any project workspace:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shadullahpfp/antigravity-xhigh-skills/main/install.sh | bash -s -- --target . --preset all
+```
+
+**Option B — Clone & install locally (customizable presets & lean/xhigh modes):**
 
 ```bash
 git clone https://github.com/shadullahpfp/antigravity-xhigh-skills.git
+./antigravity-xhigh-skills/install.sh --target /path/to/your-project --preset all
 
-# Fast / free models: strictly 2 MCPs (context7 + chrome-devtools), 1 pillar at a time, 2-3 file edits, lean ecosystem (7 core repos)
+# Or configure fast/free models (2 MCPs: context7 + chrome-devtools + 7 core ecosystem repos)
 ./antigravity-xhigh-skills/install.sh --mode lean --target /path/to/your-project
-
-# Frontier models: full MCP stack + parallel pillar checks + all 25 ecosystem tools
-./antigravity-xhigh-skills/install.sh --mode xhigh --target /path/to/your-project
-
-# Preview without touching files, MCP config, or cloning ecosystem repos
-./antigravity-xhigh-skills/install.sh --mode lean --dry-run
 ```
 
-Then open your project in **Antigravity** or **Claude Code** and type **`start`** (or paste [`START_PROMPT.md`](START_PROMPT.md)):
-1. Pick a Studio Track (**Web App / Website**, **Video Studio**, **Carousels / Graphics**, or **Combined Campaign**).
-2. Complete the guided intake interview; `ref_lock.py` locks colors/fonts into `style_lock.json`.
-3. Review the generated `docs/*.md` blueprints (`PRD.md`, `TRD.md`, `UI_UX.md`, `DESIGN_SYSTEM.md`, `SECURITY_PLAN.md`, or `VIDEO_BLUEPRINT.md` + `edl.json`) and reply **`build`** or **`render`**.
+Both commands copy [`brain.md`](brain.md) + your chosen skills into `.agents/skills/`, wire an idempotent marker block into `AGENTS.md`, and type **`start`** inside Antigravity or Claude Code to begin. Preview safely anytime with `./install.sh --dry-run` or remove cleanly with `--uninstall`.
 
 ---
 
-## 25-Tool Open-Source Ecosystem (`configs/ecosystem_25_registry.json`)
+## 1. Real Output: `SHAD.AI` Multi-Screen Template (`16:9` + `9:16`)
 
-To keep context bloat near zero on `lean` models, external open-source skills stay outside root `SKILL.md` prompts inside `.agents/ecosystem/<category>/<id>` and are lazy-loaded only during their matching phase:
+Rendered deterministically through code with **zero manual timeline editing**: real `faster-whisper` word-locked beats, sunlit Three.js clusters with alpha-cleaned tool logos, D3/CSS motion stages, `-14 LUFS` clean vocal mastering, and strict Light-Editorial luminance (`>= 175/255`).
 
-```bash
-python3 scripts/sync_ecosystem.py --mode lean                  # 7 lightweight core-lean repos (superpowers, impeccable, vercel-agent-skills, awesome-design-md, security-audit-skill, marketingskills, hyperframes)
-python3 scripts/sync_ecosystem.py --mode full                  # All 25 curated tools across vibe-coding, ui-design, security, marketing & video-editing
-python3 scripts/sync_ecosystem.py --category ui-design --verify
-```
+<div align="center">
+<table>
+  <thead>
+    <tr>
+      <th align="center">16:9 YouTube Master (<code>1920x1080 @ 60fps</code>)</th>
+      <th align="center">9:16 Reels / Shorts Master (<code>1080x1920 @ 60fps</code>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center">
+        <img src="docs/showcase/shad_ai_horizontal_16x9.gif" height="320" alt="SHAD.AI 16:9 Horizontal Light-Editorial Multi-Screen Showcase" />
+      </td>
+      <td align="center">
+        <img src="docs/showcase/shad_ai_vertical_9x16.gif" height="320" alt="SHAD.AI 9:16 Vertical Light-Editorial Reel Showcase" />
+      </td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
-Automatically repairs broken upstream YAML frontmatter colons (`validate_skills.py --fix`) on cloned skills so Antigravity loads cleanly.
+<p align="center">
+  <img src="docs/showcase/shad_ai_dual_showcase.png" width="100%" alt="SHAD.AI 16:9 and 9:16 Light-Editorial Frame Composite" />
+</p>
 
----
-
-## Model-Adaptive Guardrails & Verification Tools
-
-| Tool | Purpose | Command |
-|---|---|---|
-| `validate_skills.py` | Strictly checks all 5 `SKILL.md` YAML frontmatter entries, token budgets (`<= 1800`), and rules | `python3 scripts/validate_skills.py [--fix]` |
-| `mcp_doctor.py` | Symlink-safe `~/.gemini/antigravity/mcp_config.json` configurator with timestamped `.bak` & Serena headless guard (`web_dashboard_open_on_launch: false`) | `python3 scripts/mcp_doctor.py --mode lean --dry-run` |
-| `pkg_version_gate.mjs` | Checks live `npm` major versions for `next`, `react`, `tailwindcss`, `@clerk/nextjs`, `@supabase/supabase-js` before coding | `node scripts/pkg_version_gate.mjs next @clerk/nextjs` |
-| `clean_dev.sh` | Frees stale listeners on `3000`/`3001`, wipes stale `.next` caches before `dev`, prevents `routes-manifest.json ENOENT` | `bash scripts/clean_dev.sh --dir . --ports 3000,3001` |
-| `security_probe.sh` | Sends unauthenticated `POST` to protected routes and passes ONLY if HTTP `401`/`403` is returned | `bash scripts/security_probe.sh http://127.0.0.1:3000/api/projects` |
-| `web_responsive_qa.mjs` | Audits `1440x900`, `768x1024`, and `390x844` for console errors, horizontal overflow, broken images & `h1` visibility | `node agency-web-designer/scripts/web_responsive_qa.mjs --url http://127.0.0.1:3000` |
-
----
-
-## Universal Reference Lock (`--ref` / `--template`) & 8 Curated Presets
-
-```bash
-python3 scripts/ref_lock.py --template sky-editorial --out style_lock.json --emit-css design_tokens.css
-python3 scripts/ref_lock.py --ref reference_cover.png --out style_lock.json --emit-css design_tokens.css
-```
-
-> **Smart Hero/Content Separation:** Extracting from saturated covers (e.g. Sky Blue `#54A8E8` or Cobalt `#0E46C7`) locks the vibrant color to `--hero-bg` / `--masthead-pill-bg` while keeping `--content-bg` clean (`#F7F9FC` / `#F6F4EE` / `#F5F8F7`), so body tables stay legible and WCAG AA compliant.
-
-| Preset | Hero / Accent | Inner Surface | Two-Color Emphasis | Best For |
-|---|---|---|---|---|
-| `sky-editorial` | `#54A8E8` (`#1565D8` masthead plate) | `#F7F9FC` / `#FFFFFF` | `#1565D8` | Creator playbooks, AI workflows |
-| `cobalt-studio` | `#0E46C7` + white Anton masthead | `#F6F4EE` cream / `#FFFFFF` | `#0E46C7` | Agency decks, tech breakdowns |
-| `emerald-creator` | `#159A7D` + white Anton masthead | `#F5F8F7` / `#FFFFFF` | `#0D7A63` | Growth frameworks, systems |
-| `offwhite-electric` | `#1463FF` masthead on `#F2F1EC` | `#FFFFFF` + `#111113` blocks | `#1463FF` | Minimal explainers, creator carousels |
-| `editorial-grid` | `#F4C430` golden pill | `#FAF9F6` warm grid paper | `#8E6D08` | Guides, SaaS case studies |
-| `swiss-dark` | `#E5FF47` acid-lime | `#0A0A0C` obsidian matte | `#E5FF47` | AI studios, devtools, reels |
-| `bold-magazine` | `#C73000` crimson signal | `#FFFFFF` / `#0B0B0C` | `#C73000` | Manifestos, press layouts |
-| `clean-saas` | `#1D4ED8` royal blue | `#FFFFFF` / `#F4F5F7` | `#1D4ED8` | Product landing pages |
+> **Verified Specs:** `1080p 60fps` (`1920x1080` & `1080x1920` native dual composition) · `-14 LUFS` voice master (`--bg-audio clean`, zero synthetic filler beeps) · **Light-Editorial Only (`min_luma >= 232.3/255` across showcase frames)** · Multi-medium engine (`20+` beats supporting `5–6+ min` documentaries).
 
 ---
 
-## Repository Structure
+## 2. Adapt to Any Business (Live Proof: `Medaviate`)
+
+Drop your company logo and a voiceover/script — the exact same open-source stack strips backgrounds/checkerboards automatically, extracts your brand palette (**Royal Blue · Magenta · Crimson Red** below), **isolates niche assets** (zero developer icon leakage), and renders broadcast-grade client films:
+
+<p align="center">
+  <img src="docs/showcase/medaviate_business_demo.gif" width="85%" alt="Medaviate Business Adaptation Demo: 3D Globe to India Corridor Map to Cost Ledger to Brand Lockup" />
+</p>
+
+<p align="center">
+  <img src="docs/showcase/medaviate_business_frames.png" width="100%" alt="Medaviate 2x2 High-Res Verified Brand Adaptation Frames" />
+</p>
+
+---
+
+## 3. Three Free Ways to Create With This Stack
+
+| Workflow | Cost / AI Credits | Exact Command or Entry Point | Best For |
+| :--- | :--- | :--- | :--- |
+| **Way 1 — Free Terminal Mode** | `$0` · Zero agent tokens | `./docu paste my_reel --template shad_ai_multiscreen --aspect 9:16 --fps 60` or `./docu make --template shad_ai_multiscreen --voice voice.m4a` | Unlimited daily Reels & YouTube guides straight from your shell via [`docu-studio`](https://github.com/shadullahpfp/docu-studio) |
+| **Way 2 — One-Time Reference Clone** | Run once in Antigravity | `./docu clone --ref video.mp4 --logo logo.png --voice voice.m4a` -> registers reusable preset in `templates/registry.json` | Reverse-engineering any competitor edit rhythm into your own reusable terminal template |
+| **Way 3 — Bespoke Brand Documentary** | Interactive Antigravity session | Paste [`audience-documentary-prompt.md`](neon-xhigh-media-video/references/audience-documentary-prompt.md) with Logo/PFP + Brand Name + `.m4a`/Script | Full client documentaries (`16:9` 5–6+ min or `9:16`) with automatic palette & niche asset adaptation |
+
+---
+
+## 4. How `brain.md` Orchestrates Every Skill Model
+
+Repository root [`brain.md`](brain.md) acts as the central operating system so fast/free (`lean`) and frontier (`xhigh`) models switch into the exact specialist mindset instead of generating flat boilerplate:
 
 ```text
-antigravity-xhigh-skills/
-├── START_PROMPT.md                    # Universal 1-paste kickoff prompt (or type 'start')
-├── install.sh                         # --mode lean|xhigh --ecosystem lean|full|none [--target] [--dry-run]
-├── configs/
-│   ├── ecosystem_25_registry.json     # Verified 25-tool open-source registry across 5 pillars
-│   ├── profiles/                      # lean.json (2 MCPs, 1 pillar, 2-strike) & xhigh.json
-│   ├── recommended-mcp.json           # Open-source MCP server pack
-│   ├── style_lock.schema.json         # Universal style & smart-surface schema
-│   └── OPEN_SOURCE_STACK.md           # Tooling & license reference
-├── scripts/
-│   ├── sync_ecosystem.py              # Model-adaptive shallow ecosystem syncer + YAML auto-fix
-│   ├── validate_skills.py             # Strict YAML frontmatter + token budget linter (--fix)
-│   ├── mcp_doctor.py                  # Symlink-safe MCP & Serena headless configurator
-│   ├── pkg_version_gate.mjs           # Live npm major-version drift gatekeeper
-│   ├── clean_dev.sh                   # Stale port & .next cache cleaner + dev launcher
-│   ├── security_probe.sh              # Unauthenticated route HTTP 401/403 probe
-│   ├── ref_lock.py                    # Universal Reference Lock + Smart Surface Separation
-│   ├── check_setup.py / bootstrap.sh  # Environment doctor & idempotent setup
-│   └── gate_check.py                  # Strict end-to-end QA suite (--all)
-├── opus-xhigh-architect/              # Universal intake (INTAKE_WEB_APP/VIDEO/GRAPHICS) & router
-├── agency-web-designer/               # Brand tokens (awesome-design-md/uipro), anti-slop & 3-viewport web QA
-├── carbon-xhigh-engineer/             # Zero-drift engineering, security audit & CI loops
-├── sonnet-xhigh-design-craft/         # 8 presets, 2x carousels, covers, thumbnails & graphic QA
-└── neon-xhigh-media-video/            # 4 video modes, Whisper captions, EDL cut, motion & 4x3 QA
+User Request ('start' or task)
+  │
+  ▼
+[brain.md Cognitive Router] ──► Priority: Security -> Truth/Gates -> User Spec -> Visual Craft -> Speed
+  │
+  ├──► PLAN   (opus-xhigh-architect)      ──► Intake + docs/*.md + PLAN.md + ref_lock.py
+  ├──► BUILD  (engineer / web / design / video pillars)
+  ├──► GATE   (validate_skills.py + gate_check.py + visual_qa.mjs + probe_media.py + make_qa_sheet.py)
+  ├──► CRITIQUE (Multimodal PNG Inspection: WCAG AA, 0px overflow, Light-Only luma >= 175/255)
+  │
+  └──► PASS (Exit 0 + Inspected Visual Proof) ──► Conventional Commit
 ```
 
-## License
+### Core Skill Models
 
-MIT
+| Skill Model | Cognitive Domain | Enforced Quality Gate |
+| :--- | :--- | :--- |
+| [`opus-xhigh-architect`](opus-xhigh-architect/SKILL.md) | Universal `start` brain, `--mode lean\|xhigh` router, deep discovery (`INTAKE_*`), `repo_mapper.py` | `PLAN.md` + `spec_linter.py` exit `0` before code or renders |
+| [`agency-web-designer`](agency-web-designer/SKILL.md) | Brand tokens (`awesome-design-md`, `uipro`, `ref_lock.py`), anti-slop web UI, clean responsive layouts | `web_responsive_qa.mjs` (`1440x900`, `768x1024`, `390x844`), WCAG AA `>= 4.5:1`, `0px` overflow |
+| [`carbon-xhigh-engineer`](carbon-xhigh-engineer/SKILL.md) | APIs, auth/App Router middleware, `pkg_version_gate.mjs`, `clean_dev.sh`, security hardening | `loop_gate.py`, `security_audit.py`, `security_probe.sh` (`HTTP 401/403`), zero `TODO`s |
+| [`sonnet-xhigh-design-craft`](sonnet-xhigh-design-craft/SKILL.md) | `4:5` IG carousels (`2160x2700`), `9:16` safe covers, YouTube thumbnails, 8 visual presets, copy humanizer | `render_carousel.mjs`, `visual_qa.mjs` (SVG collision + WCAG check), `2x` PNG IHDR > 20KB |
+| [`neon-xhigh-media-video`](neon-xhigh-media-video/SKILL.md) | Raw edits, faceless reels, product launch films, YouTube docs, Hyperframes/Three.js/`docu-studio` | **Light-Only `>= 175/255`**, `-14 LUFS`, clean voice audio, beat-clamped captions, `make_qa_sheet.py` |
+
+### Installer Presets & Guardrail Tools
+
+| Command | Behavior |
+| :--- | :--- |
+| `./install.sh --target <dir> --preset all` | Installs `brain.md`, idempotent `AGENTS.md` router block, `START_PROMPT.md`, and all 5 pillars |
+| `./install.sh --target <dir> --preset video` | Minimal video studio install (`architect` + `engineer` + `neon-xhigh-media-video`) |
+| `./install.sh --target <dir> --preset web` | Web engineering install (`architect` + `engineer` + `agency-web-designer`) |
+| `./install.sh --target <dir> --preset design` | Full web + graphic/carousel bundle (`web` + `sonnet-xhigh-design-craft`) |
+| `./install.sh --target <dir> --preset core` | Architecture + engineering pillars only |
+| `./install.sh --mode lean --target <dir>` | Limits active MCPs (`context7` + `chrome-devtools`) and syncs 7 lightweight ecosystem repos (`GIT_LFS_SKIP_SMUDGE=1`) |
+| `./install.sh --target <dir> --uninstall` | Cleanly removes studio files and `AGENTS.md` marker block while preserving all user code |
+
+Run verification gates anytime locally or in CI:
+
+```bash
+python3 scripts/validate_skills.py    # Checks SKILL.md YAML, token budgets & brain.md routing sync
+python3 scripts/gate_check.py         # Runs fast Phase 1 + Phase 2 + path/link/showcase gates
+python3 scripts/gate_check.py --all   # Full E2E stress suite (Playwright, Whisper, FFmpeg, sandbox install)
+python3 scripts/sync_ecosystem.py --mode lean --dry-run
+```
+
+---
+
+## 5. Companion Engine, Video Walkthrough & Community
+
+- **Companion Rendering Engine:** [`shadullahpfp/docu-studio`](https://github.com/shadullahpfp/docu-studio) — includes the complete **Notion Setup Handbook & Print-Ready PDF Guide** inside `docu-studio/docs/` alongside `Three.js` 3D stages, `D3-Geo` maps, and `-14 LUFS` broadcast audio mastering.
+- **Full Video Walkthrough & Creator Updates:**
+  - YouTube: [@shad.ai-1](https://www.youtube.com/@shad.ai-1)
+  - Instagram: [@shad.ai_](https://www.instagram.com/shad.ai_/)
+- **Contributing & Governance:** See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CHANGELOG.md`](CHANGELOG.md), and the [MIT License](LICENSE).

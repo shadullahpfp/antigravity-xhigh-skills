@@ -28,12 +28,17 @@ fi
 
 **Strict Rule:** Never create, stub, copy, or overwrite skill scripts inside a user project root. Always invoke them from `$SKILL_DIR/scripts/`.
 
-## Pre-Render Blueprint Gate & Pipeline Modes
+## Pre-Render Blueprint Gate & Non-Negotiable Production Rules
 
 Before editing or rendering video, read `$SKILL_DIR/references/VIDEO_MODES.md` (and `references/VIDEO_STUDIO_PLAYBOOK.md`):
-1. Lock **`docs/VIDEO_BLUEPRINT.md`** + **`docs/edl.json`** (or `docs/scenes.json`) + **`style_lock.json`** (from any of the 8 presets or `docs/DESIGN_SYSTEM.md`).
-2. Confirm **`render`** with the user before executing long encodes.
-3. For `product-launch-reel`, pass `--ref docs/DESIGN_SYSTEM.md` (or `style_lock.json`) into `ref_lock.py` -> `motion_render.mjs --style-lock` so video matches the web UI 1:1.
+1. **Hard Light-Only Video Policy (`>= 175/255`):** Keep ALL rendered frames, 3D stages, cards, and outros on light-editorial surfaces (`mean_luma >= 175/255`) unless explicitly overridden. Ban flat/boxy subtitle bars and `01/02/03` slide-deck corner clutter; clamp captions strictly within `[beat.start, beat.end - 0.08s]`.
+2. **Audio-First Sync & Clean Master:** Generate voice / `faster-whisper` word timestamps FIRST, then lock cuts and motion to speech. Master strictly to **`-14 LUFS`** and forbid random procedural synth beeps/drones mid-sentence by default (`--bg-audio clean`).
+3. **Logo-Adaptive & Niche Asset Isolation:** Extract WCAG-AA palette from any user logo/PFP (`--logo-shape circle` if round). Dev/AI icons (`Antigravity`, `GitHub`, `Terminal`) MUST stay isolated to tech brands and never leak into healthcare/business renders.
+4. **3 `docu-studio` Paths (`references/audience-documentary-prompt.md`):**
+   - **Path A (Free Terminal):** `./docu paste` or `./docu make --template shad_ai_multiscreen --voice <file.m4a>`.
+   - **Path B (Reference Clone):** `./docu clone --ref <video.mp4>` -> register reusable template in `templates/registry.json`.
+   - **Path C (Bespoke Documentary):** User Logo/PFP + Brand + `.m4a`/Script -> 5–6+ min sunlit 3D/D3/mixed-media render.
+5. Lock `docs/VIDEO_BLUEPRINT.md` + `docs/edl.json` + `style_lock.json`, and wait for **`render`** confirmation before heavy encodes.
 
 ## Complete Production Pipeline Commands
 
@@ -68,4 +73,4 @@ python3 "$SKILL_DIR/scripts/make_qa_sheet.py" exports/final.mp4 --out exports/qa
 
 ## Mandatory Proof-of-Artifact Rule
 
-Never claim a video render, caption burn-in, or master succeeded from memory. Before finishing, print real terminal proof: `ls -lh exports/*.mp4 exports/*.png`, `probe_media.py <final.mp4> --json` output (`yuv420p`, audio stream present), and exact `[PASS]` output (`exit 0`) from `make_qa_sheet.py`.
+Never claim a video render, caption burn-in, or master succeeded from memory. Before finishing, inspect decoded PNG frames (`mean_luma >= 175/255` Light-Only check, motion delta `> 5.0`, zero subtitle overflow/clutter, zero dev-icon leakage into non-tech brands) and print real terminal proof: `ls -lh exports/*.mp4 exports/*.png`, `probe_media.py <final.mp4> --json` output (`yuv420p`, audio stream present), and exact `[PASS]` output (`exit 0`) from `make_qa_sheet.py`.

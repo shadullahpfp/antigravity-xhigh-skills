@@ -1,0 +1,68 @@
+name: CI Hygiene & Skill Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ruff linter
+        run: python3 -m pip install --no-cache-dir ruff
+
+      - name: Python syntax compile & ruff critical checks
+        run: |
+          python3 -m compileall -q scripts opus-xhigh-architect carbon-xhigh-engineer neon-xhigh-media-video
+          ruff check --select E9,F63,F7,F82,F401 scripts opus-xhigh-architect carbon-xhigh-engineer neon-xhigh-media-video
+
+      - name: Validate SKILL.md contracts, token budgets & brain.md registration
+        run: python3 scripts/validate_skills.py
+
+      - name: Run gatekeeper (Phase 1 + Phase 2 + hygiene + README links)
+        run: python3 scripts/gate_check.py
+
+      - name: Verify installer syntax, dry-run & isolated Linux sandbox install/uninstall
+        run: |
+          bash -n install.sh
+          ./install.sh --dry-run
+          ./install.sh --mode lean --dry-run
+          SANDBOX_DIR="$(mktemp -d)"
+          trap 'rm -rf "$SANDBOX_DIR"' EXIT
+          ./install.sh --target "$SANDBOX_DIR" --preset all --ecosystem none --skip-mcp
+          test -f "$SANDBOX_DIR/brain.md"
+          test -f "$SANDBOX_DIR/AGENTS.md"
+          test -f "$SANDBOX_DIR/.agents/skills/neon-xhigh-media-video/SKILL.md"
+          ./install.sh --target "$SANDBOX_DIR" --preset all --ecosystem none --skip-mcp
+          test "$(grep -c 'ANTIGRAVITY-XHIGH-SKILLS:START' "$SANDBOX_DIR/AGENTS.md")" -eq 1
+          ./install.sh --target "$SANDBOX_DIR" --uninstall
+          test ! -e "$SANDBOX_DIR/.agents/skills/neon-xhigh-media-video"
+          test ! -e "$SANDBOX_DIR/AGENTS.md"
+
+      - name: Zero personal home path & secret leak scan
+        run: |
+          if grep -rnIE "/[U]sers/|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}" . \
+            --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv --exclude-dir=__pycache__ \
+            --exclude="security_audit.py" --exclude="gate_check.py"; then
+            echo "ERROR: Hardcoded local machine path or credential pattern detected!" >&2
+            exit 1
+          fi
+          echo "[PASS] Zero hardcoded personal paths or credential leaks."

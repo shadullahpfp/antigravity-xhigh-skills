@@ -360,7 +360,107 @@ def run_phase1() -> bool:
                 return False, f"expected '{web_id}' mapped to 'agency-web-designer'"
         return True, "25 verified tools mapped across all 5 pillars"
 
+    def check_brain_md() -> tuple[bool, str]:
+        brain = REPO_ROOT / "brain.md"
+        if not brain.is_file():
+            return False, "brain.md missing at repo root"
+        txt = brain.read_text(encoding="utf-8")
+        missing_skills = [s for s in SKILL_NAMES if s not in txt]
+        if missing_skills:
+            return False, f"brain.md missing skill registrations: {', '.join(missing_skills)}"
+        if "175" not in txt or "light-only" not in txt.lower():
+            return False, "brain.md missing Hard Light-Only Video Policy (>= 175/255)"
+        if "isolation" not in txt.lower():
+            return False, "brain.md missing Brand & Niche Asset Isolation rule"
+        return True, f"brain.md verified ({len(SKILL_NAMES)} skills registered, Light-Only >= 175)"
+
+    def check_open_source_docs() -> tuple[bool, str]:
+        required = (
+            REPO_ROOT / "LICENSE",
+            REPO_ROOT / "CONTRIBUTING.md",
+            REPO_ROOT / "CHANGELOG.md",
+            REPO_ROOT / ".github" / "ISSUE_TEMPLATE" / "bug_report.md",
+            REPO_ROOT / ".github" / "ISSUE_TEMPLATE" / "new-skill.md",
+            REPO_ROOT / ".github" / "workflows" / "ci.yml",
+            REPO_ROOT / "neon-xhigh-media-video" / "references" / "audience-documentary-prompt.md",
+        )
+        missing = [str(p.relative_to(REPO_ROOT)) for p in required if not p.is_file()]
+        if missing:
+            return False, f"missing OSS governance/docs: {', '.join(missing)}"
+        return True, "LICENSE, CONTRIBUTING, CHANGELOG, issue templates, CI & prompt present"
+
+    def check_no_local_paths() -> tuple[bool, str]:
+        forbidden_prefix = "/" + "Users/"
+        skip_dirs = {".git", "node_modules", ".venv", "__pycache__", "exports", "qa-output", "tmp_qa"}
+        skip_files = {"security_audit.py", "gate_check.py"}
+        exts = {".py", ".sh", ".mjs", ".js", ".md", ".json", ".yml", ".yaml", ".css", ".html"}
+        hits: list[str] = []
+        for p in REPO_ROOT.rglob("*"):
+            if not p.is_file() or p.suffix.lower() not in exts:
+                continue
+            if any(part in skip_dirs for part in p.parts) or p.name in skip_files:
+                continue
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+            if forbidden_prefix in txt:
+                hits.append(str(p.relative_to(REPO_ROOT)))
+        if hits:
+            return False, f"hardcoded local paths found in: {', '.join(hits[:5])}"
+        return True, "0 hardcoded local machine paths across tracked source/docs"
+
+    def check_readme_links() -> tuple[bool, str]:
+        if not README_MD.is_file():
+            return False, "README.md missing"
+        raw = README_MD.read_text(encoding="utf-8")
+        # Collect markdown links/images and HTML img src attributes
+        targets: list[str] = []
+        for m in re.finditer(r"!\[[^\]]*\]\(([^)]+)\)|\[[^\]]+\]\(([^)]+)\)", raw):
+            val = (m.group(1) or m.group(2) or "").strip()
+            if val:
+                targets.append(val)
+        for m in re.finditer(r'<img[^>]+src=["\']([^"\']+)["\']', raw):
+            targets.append(m.group(1).strip())
+        broken: list[str] = []
+        checked = 0
+        for t in targets:
+            if t.startswith(("http://", "https://", "mailto:", "#", "data:")):
+                continue
+            clean_ref = t.split("#", 1)[0].split("?", 1)[0].strip()
+            if not clean_ref:
+                continue
+            checked += 1
+            resolved = (REPO_ROOT / clean_ref).resolve()
+            if not (resolved.is_file() or resolved.is_dir()):
+                broken.append(clean_ref)
+        if broken:
+            return False, f"broken relative README links: {', '.join(broken[:6])}"
+        return True, f"all {checked} relative README links resolve cleanly"
+
+    def check_showcase_budget() -> tuple[bool, str]:
+        sdir = REPO_ROOT / "docs" / "showcase"
+        req = (
+            "shad_ai_horizontal_16x9.gif",
+            "shad_ai_vertical_9x16.gif",
+            "shad_ai_dual_showcase.png",
+            "medaviate_business_demo.gif",
+            "medaviate_business_frames.png",
+        )
+        if not sdir.is_dir():
+            return False, "docs/showcase directory missing"
+        missing = [r for r in req if not (sdir / r).is_file() or (sdir / r).stat().st_size < 1024]
+        if missing:
+            return False, f"missing/empty showcase assets: {', '.join(missing)}"
+        total_bytes = sum(p.stat().st_size for p in sdir.rglob("*") if p.is_file())
+        mb = total_bytes / (1024 * 1024)
+        if total_bytes >= 5.5 * 1024 * 1024:
+            return False, f"docs/showcase exceeds 5.5 MB budget ({mb:.2f} MB)"
+        return True, f"5 showcase assets verified ({mb:.2f} MB < 5.5 MB budget)"
+
     checks.append(("phase1.layout", check_layout))
+    checks.append(("phase1.brain_md", check_brain_md))
+    checks.append(("phase1.open_source_docs", check_open_source_docs))
+    checks.append(("phase1.no_local_paths", check_no_local_paths))
+    checks.append(("phase1.readme_links", check_readme_links))
+    checks.append(("phase1.showcase_budget", check_showcase_budget))
     checks.append(("phase1.mcp_pack", check_mcp_pack))
     checks.append(("phase1.ecosystem_registry", check_ecosystem_registry))
     checks.append(("phase1.style_lock_schema", lambda: check_json_file(STYLE_LOCK_SCHEMA)))
@@ -1521,6 +1621,10 @@ def run_phase3_smoke() -> bool:
         if rc != 0 or "sonnet-xhigh-design-craft" not in json.loads(out).get("skill_chain", []):
             return False, f"task_router carousel task missed sonnet-xhigh-design-craft: {err or out}"
 
+        rc, out, err = run_args(["bash", str(INSTALL_SH), "--dry-run"], timeout=20)
+        if rc != 0:
+            return False, f"install.sh --dry-run (default) failed: {err or out}"
+
         rc, out, err = run_args(["bash", str(INSTALL_SH), "--mode", "lean", "--dry-run"], timeout=20)
         if rc != 0:
             return False, f"install.sh --mode lean --dry-run failed: {err or out}"
@@ -1532,11 +1636,19 @@ def run_phase3_smoke() -> bool:
             "---\nname: third-party-demo\ndescription: \"Valid third-party skill without studio boilerplate.\"\n---\n\n# Third Party Demo\n",
             encoding="utf-8",
         )
-        rc, out, err = run_args(
-            ["bash", str(INSTALL_SH), "--mode", "lean", "--ecosystem", "none", "--target", str(inst_v4), "--skip-mcp"], timeout=30
-        )
-        if rc != 0:
-            return False, f"install.sh --mode lean --target (with pre-existing third-party skill) failed: {err or out}"
+        (inst_v4 / "AGENTS.md").write_text("# Custom User Agents File\nKeep this user rule intact.\n", encoding="utf-8")
+        (inst_v4 / "user_app.py").write_text("print('user file')\n", encoding="utf-8")
+
+        for _ in range(2):
+            rc, out, err = run_args(
+                ["bash", str(INSTALL_SH), "--mode", "lean", "--ecosystem", "none", "--target", str(inst_v4), "--preset", "all", "--skip-mcp"],
+                timeout=30,
+            )
+            if rc != 0:
+                return False, f"install.sh --mode lean --target (with pre-existing third-party skill) failed: {err or out}"
+        agents_txt = (inst_v4 / "AGENTS.md").read_text(encoding="utf-8")
+        if agents_txt.count("ANTIGRAVITY-XHIGH-SKILLS:START") != 1 or "Keep this user rule intact." not in agents_txt:
+            return False, f"AGENTS.md idempotency failed:\n{agents_txt}"
         rc_tp, out_tp, err_tp = run_args(
             [sys.executable, str(VALIDATE_SKILLS), "--root", str(inst_v4 / ".agents" / "skills"), "--json"], timeout=20
         )
@@ -1548,6 +1660,7 @@ def run_phase3_smoke() -> bool:
             return False, f"expected valid [WARN] report for third-party-demo, got: {tp_entry}"
         for req_p in (
             inst_v4 / "START_PROMPT.md",
+            inst_v4 / "brain.md",
             inst_v4 / ".agents" / "rules" / "start-router.md",
             inst_v4 / ".agents" / "skills" / "agency-web-designer" / "SKILL.md",
             inst_v4 / ".agents" / "skills" / "configs" / "ecosystem_25_registry.json",
@@ -1556,6 +1669,30 @@ def run_phase3_smoke() -> bool:
         ):
             if not req_p.is_file():
                 return False, f"v4 install missing {req_p}"
+
+        # Uninstall cleans studio artifacts while preserving user files + third-party skills
+        rc_un, out_un, err_un = run_args(["bash", str(INSTALL_SH), "--target", str(inst_v4), "--uninstall"], timeout=20)
+        if rc_un != 0:
+            return False, f"install.sh --uninstall failed: {err_un or out_un}"
+        if (inst_v4 / "brain.md").exists() or (inst_v4 / ".agents" / "skills" / "neon-xhigh-media-video").exists():
+            return False, "install.sh --uninstall left studio artifacts behind"
+        if not (inst_v4 / "user_app.py").is_file() or not (tp_dir / "SKILL.md").is_file():
+            return False, "install.sh --uninstall deleted user files or pre-existing third-party skills"
+        agents_after = (inst_v4 / "AGENTS.md").read_text(encoding="utf-8")
+        if "Keep this user rule intact." not in agents_after or "ANTIGRAVITY-XHIGH-SKILLS:START" in agents_after:
+            return False, f"AGENTS.md uninstall failed:\n{agents_after}"
+
+        # Test video preset cleanly on separate temp dir
+        inst_vid = SMOKE_DIR / "v4_preset_video"
+        rc_vid, out_vid, err_vid = run_args(
+            ["bash", str(INSTALL_SH), "--target", str(inst_vid), "--preset", "video"], timeout=30
+        )
+        if rc_vid != 0:
+            return False, f"install.sh --preset video failed: {err_vid or out_vid}"
+        if not (inst_vid / ".agents" / "skills" / "neon-xhigh-media-video" / "SKILL.md").is_file() or (
+            inst_vid / ".agents" / "skills" / "agency-web-designer"
+        ).exists():
+            return False, "install.sh --preset video did not scope skills cleanly"
 
         return True, "5 pillars validated (<1400 tok), 25-tool ecosystem sync, symlink mcp_doctor+serena, pkg_gate, clean_dev, 401/200 probe, 3-viewport QA (+overflow fail), router & installer ok"
 
@@ -1601,8 +1738,11 @@ def main() -> int:
         emit("PASS" if ok else "FAIL", "GATE SUMMARY (all)", "exit 0" if ok else "exit 1")
         return 0 if ok else 1
 
-    parser.print_help()
-    return 0
+    ok1 = run_phase1()
+    ok2 = run_phase2()
+    ok = ok1 and ok2
+    emit("PASS" if ok else "FAIL", "GATE SUMMARY (core)", "exit 0" if ok else "exit 1")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

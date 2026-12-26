@@ -67,4 +67,4 @@ node "$SKILL_DIR/scripts/web_responsive_qa.mjs" --url http://127.0.0.1:3000 --ou
 
 ## Mandatory Proof-of-Artifact Rule
 
-Never claim UI, responsive layout, or graphics look clean from memory. Print real terminal proof before finishing: `ls -lh` (`PNG > 20KB`), exact `2x` pixel dimensions, `visual_qa.mjs` (`svg=0`, `wcag=0`, `coll=0`, `overflow=0px`), and `web_responsive_qa.mjs` (`qa_desktop.png`, `qa_tablet.png`, `qa_mobile.png`, exit `0`).
+Never claim UI, responsive layout, or graphics look clean from memory. Before claiming completion, print real terminal proof (`ls -lh`, `PNG > 20KB`, exact `2x` pixel dimensions, WCAG AA `>= 4.5:1`, hero-vs-content surface separation, `visual_qa.mjs` exit `0` with `svg=0`, `wcag=0`, `coll=0`, `overflow=0px`, and `web_responsive_qa.mjs` desktop `1440x900` + mobile `390x844` screenshots) AND visually inspect every captured PNG.
