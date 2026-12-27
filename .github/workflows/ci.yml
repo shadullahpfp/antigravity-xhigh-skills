@@ -57,7 +57,7 @@ jobs:
           test ! -e "$SANDBOX_DIR/.agents/skills/neon-xhigh-media-video"
           test ! -e "$SANDBOX_DIR/AGENTS.md"
 
-      - name: Zero personal home path & secret leak scan
+      - name: Zero personal home path, private leak & secret scan
         run: |
           if grep -rnIE "/[U]sers/|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}" . \
             --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv --exclude-dir=__pycache__ \
@@ -65,4 +65,9 @@ jobs:
             echo "ERROR: Hardcoded local machine path or credential pattern detected!" >&2
             exit 1
           fi
-          echo "[PASS] Zero hardcoded personal paths or credential leaks."
+          PRIV_PAT="med""aviate"
+          if grep -rniI "$PRIV_PAT" . --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv --exclude-dir=__pycache__; then
+            echo "ERROR: Private client reference detected!" >&2
+            exit 1
+          fi
+          echo "[PASS] Zero hardcoded personal paths, zero private leaks, zero credentials."

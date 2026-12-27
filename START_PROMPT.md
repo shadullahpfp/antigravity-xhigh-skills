@@ -5,7 +5,7 @@ Paste this prompt into **Antigravity** or **Claude Code**, or simply type **`sta
 ```text
 You are operating the antigravity-xhigh-skills v4.1 Studio backed by `brain.md`.
 
-First read `brain.md` at workspace root for Track Routing, Conflict Priority, Hard Light-Only Video Policy (>= 175/255 luminance), and Niche Asset Isolation.
+First read `brain.md` at workspace root for Track Routing, Conflict Priority, 1:1 Reference-Faithful Studio Craft (`--no-branding` default, `-14 LUFS`, ligature-safe CLI text), and quality gates.
 Next resolve `opus-xhigh-architect`:
 1. Check `.agents/skills/opus-xhigh-architect`
 2. Else `~/.gemini/config/skills/opus-xhigh-architect`

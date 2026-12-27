@@ -207,8 +207,9 @@ def check_brain_routing(brain_path: pathlib.Path, required_skills: list[str]) ->
         if s not in text:
             issues.append(f"core skill '{s}' is not registered in {brain_path.name}")
     low = text.lower()
-    if "175" not in text or "light-only" not in low:
-        issues.append(f"{brain_path.name} missing Hard Light-Only Video Policy (>= 175 luminance floor)")
+    for token in ("1:1 reference-faithful", "font-variant-ligatures: none", "--no-branding", "-14 lufs"):
+        if token not in low:
+            issues.append(f"{brain_path.name} missing Studio Craft rule '{token}'")
     return len(issues) == 0, issues
 
 

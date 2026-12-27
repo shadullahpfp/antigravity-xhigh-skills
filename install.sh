@@ -110,7 +110,7 @@ Default installed mode: \`$mode\` | Preset: \`$PRESET\` | Ecosystem tier: \`$eco
 
 ## Universal \`start\` Entry & Mandatory Laws
 
-1. **Read \`brain.md\` First**: Follow repository root \`brain.md\` for Track Routing, Conflict Priority Hierarchy, Hard Light-Only Video Policy (\`mean_luma >= 175/255\`), and Niche Asset Isolation.
+1. **Read \`brain.md\` First**: Follow repository root \`brain.md\` for Track Routing, Conflict Priority Hierarchy, 1:1 Reference-Faithful Studio Craft (\`--no-branding\` default, \`-14 LUFS\`, ligature-safe CLI rendering), and pre-commit quality gates.
 2. **Trigger on \`start\` or \`START_PROMPT.md\`**: Load \`opus-xhigh-architect/SKILL.md\` first (do not preload all skills in \`lean\` mode), run Track Selection, load ONLY matching \`references/INTAKE_*.md\`, and lock \`docs/*.md\` blueprints + \`PLAN.md\` BEFORE coding, designing, or rendering.
 3. **Resolve \`SKILL_DIR\` in exact order**:
    1. \`.agents/skills/<skill-name>\` (project install)
@@ -129,7 +129,7 @@ write_start_router_rule() {
 # Antigravity XHigh Studio v4.1 Start Router Rule
 
 - Default Studio Mode: \`$mode\` | Preset: \`$PRESET\`
-- Always consult \`brain.md\` first for specialist skill routing, Light-Only Video Policy (\`>= 175/255\`), and pre-commit quality gates.
+- Always consult \`brain.md\` first for specialist skill routing, 1:1 Reference-Faithful Studio Craft (\`--no-branding\` default, \`-14 LUFS\`), and pre-commit quality gates.
 - When the user types **\`start\`** (or pastes \`START_PROMPT.md\`), resolve \`opus-xhigh-architect\`:
   1. \`.agents/skills/opus-xhigh-architect\`
   2. \`~/.gemini/config/skills/opus-xhigh-architect\`
@@ -154,7 +154,7 @@ END = "<!-- ANTIGRAVITY-XHIGH-SKILLS:END -->"
 block = (
     f"{START}\n"
     "## Antigravity xHigh Studio (`brain.md` Cognitive Router)\n\n"
-    "- Read [`brain.md`](./brain.md) first for intent classification, specialist routing, Hard Light-Only Video Policy (`mean_luma >= 175/255`), Niche Asset Isolation, and Pre-Commit Quality Gates.\n"
+    "- Read [`brain.md`](./brain.md) first for intent classification, specialist routing, 1:1 Reference-Faithful Studio Craft (`--no-branding` default, `-14 LUFS`, ligature-safe `--flags`), and Pre-Commit Quality Gates.\n"
     f"- Installed preset: `{preset}` (`{mode}` mode) | Skills: `{skills_csv}` under `.agents/skills/`.\n"
     "- Resolve skills via `.agents/skills/<name>` -> `~/.gemini/config/skills/<name>` -> `./<name>`. Never copy skill scripts into project root.\n"
     f"{END}"

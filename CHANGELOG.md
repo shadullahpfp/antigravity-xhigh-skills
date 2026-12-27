@@ -2,13 +2,13 @@
 
 All notable releases and engineering upgrades for `antigravity-xhigh-skills`.
 
-## [4.1.0] — 2026-12-26 (Public Flagship Release)
+## [4.1.0] — 2026-12-27 (Open-Source Public Release)
 ### Added
-- **Master Cognitive Router (`brain.md`)**: Unified skill routing matrix, conflict priority hierarchy, multi-agent artifact handoff protocol, Universal Pre-Commit Quality Gate, **Hard Light-Only Video Policy** (`>= 175/255` mean grayscale luminance), and **Strict Brand & Niche Asset Isolation** (zero tech/dev icon leakage into non-tech business renders).
-- **`docu-studio` Production Integration (`neon-xhigh-media-video`)**: Documented all 3 zero-paid-API creation workflows (Free Terminal Paste/Make, One-Time Reference Clone, Full Brand-Adapted Multi-Frame Documentary) and added fill-in-the-blank copy-paste prompts in `neon-xhigh-media-video/references/audience-documentary-prompt.md`.
-- **Hardened Installer (`install.sh`)**: Added `--preset all|video|web|design|core`, `--uninstall`, remote one-line `curl ... | bash` auto-cloning (`GIT_LFS_SKIP_SMUDGE=1`), zero-arg `--dry-run`, `brain.md` installation, and idempotent `AGENTS.md` marker-block wiring.
-- **Drift & Hygiene Gates (`validate_skills.py`, `gate_check.py`)**: Enforced `brain.md` registration coverage across every core skill, Light-Only Video Policy checks, zero hardcoded home-path scanning, and `README.md` relative link verification. Running `python3 scripts/gate_check.py` with no arguments now runs Phase 1 + Phase 2 + repo hygiene checks cleanly.
-- **Verified Light-Editorial Visual Showcase (`docs/showcase/`)**: Real rendered `16:9` + `9:16` `SHAD.AI` multi-screen GIFs/composites and `Medaviate` business brand-adaptation GIF/2x2 PNG proof (kept compact `< 5.5 MB`).
+- **Master Cognitive Router (`brain.md`)**: Unified skill routing matrix, conflict priority hierarchy, multi-agent artifact handoff protocol, Universal Pre-Commit Quality Gate, and **1:1 Reference-Faithful Studio Craft** policy (preserving authentic dark-glow OR bright-pastel reference aesthetics, `font-variant-ligatures: none` for CLI double-hyphens, static odometer string locks, `-14 LUFS` clean audio mastering, and `--no-branding` default for faceless templates).
+- **`docu-studio` v1.0 Zero-Credit Integration (`neon-xhigh-media-video`)**: Aligned skill instructions and generic copy-paste prompts ([`audience-documentary-prompt.md`](neon-xhigh-media-video/references/audience-documentary-prompt.md)) with both Terminal Mode (`./docu make --template ref_viral_faceless --voice <audio.m4a> --no-branding --export-scenes`, `./docu paste`) and One-Time Reference Ingestion (`./docu ingest-ref`).
+- **Hardened Installer (`install.sh`)**: Added `--preset all|video|web|design|core`, `--uninstall`, zero-arg `--dry-run`, remote one-line `curl ... | bash` auto-cloning (`GIT_LFS_SKIP_SMUDGE=1`), `brain.md` installation, and idempotent `AGENTS.md` marker-block wiring.
+- **Drift & Hygiene Gates (`validate_skills.py`, `gate_check.py`)**: Enforced `brain.md` registration coverage across every core skill, reference-faithful video craft assertions, zero hardcoded home-path & zero private-leak scans, and `README.md` relative link verification. Running `python3 scripts/gate_check.py` with no arguments now runs Phase 1 + Phase 2 + repo hygiene checks cleanly.
+- **Real Faceless Showcase (`docs/showcase/`)**: Compact verified `16:9` + `9:16` faceless motion GIFs (`demo_16x9.gif`, `demo_9x16.gif`) and `1600px` AutoAE-grade `frame_sheet.png` contact sheet (`< 4.0 MB` total).
 - **Open-Source Governance & CI**: Added MIT `LICENSE`, `CONTRIBUTING.md`, `CHANGELOG.md`, `.github/ISSUE_TEMPLATE/`, and `.github/workflows/ci.yml`.
 
 ## [4.0.0] — 2026-12-25 (`b9d3496` / `da1d2cf`)

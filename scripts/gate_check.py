@@ -365,14 +365,14 @@ def run_phase1() -> bool:
         if not brain.is_file():
             return False, "brain.md missing at repo root"
         txt = brain.read_text(encoding="utf-8")
+        low = txt.lower()
         missing_skills = [s for s in SKILL_NAMES if s not in txt]
         if missing_skills:
             return False, f"brain.md missing skill registrations: {', '.join(missing_skills)}"
-        if "175" not in txt or "light-only" not in txt.lower():
-            return False, "brain.md missing Hard Light-Only Video Policy (>= 175/255)"
-        if "isolation" not in txt.lower():
-            return False, "brain.md missing Brand & Niche Asset Isolation rule"
-        return True, f"brain.md verified ({len(SKILL_NAMES)} skills registered, Light-Only >= 175)"
+        for token in ("1:1 reference-faithful", "font-variant-ligatures: none", "--no-branding", "-14 lufs"):
+            if token not in low:
+                return False, f"brain.md missing Studio Craft token: '{token}'"
+        return True, f"brain.md verified ({len(SKILL_NAMES)} skills registered, 1:1 Reference-Faithful Craft)"
 
     def check_open_source_docs() -> tuple[bool, str]:
         required = (
@@ -391,21 +391,29 @@ def run_phase1() -> bool:
 
     def check_no_local_paths() -> tuple[bool, str]:
         forbidden_prefix = "/" + "Users/"
+        forbidden_private = "".join(["med", "aviate"])
         skip_dirs = {".git", "node_modules", ".venv", "__pycache__", "exports", "qa-output", "tmp_qa"}
         skip_files = {"security_audit.py", "gate_check.py"}
         exts = {".py", ".sh", ".mjs", ".js", ".md", ".json", ".yml", ".yaml", ".css", ".html"}
-        hits: list[str] = []
+        path_hits: list[str] = []
+        priv_hits: list[str] = []
         for p in REPO_ROOT.rglob("*"):
-            if not p.is_file() or p.suffix.lower() not in exts:
+            if any(part in skip_dirs for part in p.parts):
                 continue
-            if any(part in skip_dirs for part in p.parts) or p.name in skip_files:
+            if forbidden_private in p.name.lower():
+                priv_hits.append(str(p.relative_to(REPO_ROOT)))
+            if not p.is_file() or p.suffix.lower() not in exts or p.name in skip_files:
                 continue
             txt = p.read_text(encoding="utf-8", errors="ignore")
             if forbidden_prefix in txt:
-                hits.append(str(p.relative_to(REPO_ROOT)))
-        if hits:
-            return False, f"hardcoded local paths found in: {', '.join(hits[:5])}"
-        return True, "0 hardcoded local machine paths across tracked source/docs"
+                path_hits.append(str(p.relative_to(REPO_ROOT)))
+            if forbidden_private in txt.lower():
+                priv_hits.append(str(p.relative_to(REPO_ROOT)))
+        if path_hits:
+            return False, f"hardcoded local paths found in: {', '.join(path_hits[:5])}"
+        if priv_hits:
+            return False, f"private client reference found in: {', '.join(priv_hits[:5])}"
+        return True, "0 hardcoded local machine paths and 0 private client leaks"
 
     def check_readme_links() -> tuple[bool, str]:
         if not README_MD.is_file():
@@ -437,23 +445,25 @@ def run_phase1() -> bool:
 
     def check_showcase_budget() -> tuple[bool, str]:
         sdir = REPO_ROOT / "docs" / "showcase"
+        forbidden_private = "".join(["med", "aviate"])
         req = (
-            "shad_ai_horizontal_16x9.gif",
-            "shad_ai_vertical_9x16.gif",
-            "shad_ai_dual_showcase.png",
-            "medaviate_business_demo.gif",
-            "medaviate_business_frames.png",
+            "demo_16x9.gif",
+            "frame_sheet.png",
         )
         if not sdir.is_dir():
             return False, "docs/showcase directory missing"
+        bad_names = [p.name for p in sdir.iterdir() if forbidden_private in p.name.lower()]
+        if bad_names:
+            return False, f"private client asset in docs/showcase: {', '.join(bad_names)}"
         missing = [r for r in req if not (sdir / r).is_file() or (sdir / r).stat().st_size < 1024]
         if missing:
             return False, f"missing/empty showcase assets: {', '.join(missing)}"
-        total_bytes = sum(p.stat().st_size for p in sdir.rglob("*") if p.is_file())
+        files = [p for p in sdir.rglob("*") if p.is_file()]
+        total_bytes = sum(p.stat().st_size for p in files)
         mb = total_bytes / (1024 * 1024)
-        if total_bytes >= 5.5 * 1024 * 1024:
-            return False, f"docs/showcase exceeds 5.5 MB budget ({mb:.2f} MB)"
-        return True, f"5 showcase assets verified ({mb:.2f} MB < 5.5 MB budget)"
+        if total_bytes >= 4.0 * 1024 * 1024:
+            return False, f"docs/showcase exceeds 4.0 MB budget ({mb:.2f} MB)"
+        return True, f"{len(files)} showcase assets verified ({mb:.2f} MB < 4.0 MB budget)"
 
     checks.append(("phase1.layout", check_layout))
     checks.append(("phase1.brain_md", check_brain_md))

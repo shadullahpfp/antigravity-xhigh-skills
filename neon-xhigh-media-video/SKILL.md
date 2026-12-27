@@ -31,13 +31,12 @@ fi
 ## Pre-Render Blueprint Gate & Non-Negotiable Production Rules
 
 Before editing or rendering video, read `$SKILL_DIR/references/VIDEO_MODES.md` (and `references/VIDEO_STUDIO_PLAYBOOK.md`):
-1. **Hard Light-Only Video Policy (`>= 175/255`):** Keep ALL rendered frames, 3D stages, cards, and outros on light-editorial surfaces (`mean_luma >= 175/255`) unless explicitly overridden. Ban flat/boxy subtitle bars and `01/02/03` slide-deck corner clutter; clamp captions strictly within `[beat.start, beat.end - 0.08s]`.
-2. **Audio-First Sync & Clean Master:** Generate voice / `faster-whisper` word timestamps FIRST, then lock cuts and motion to speech. Master strictly to **`-14 LUFS`** and forbid random procedural synth beeps/drones mid-sentence by default (`--bg-audio clean`).
-3. **Logo-Adaptive & Niche Asset Isolation:** Extract WCAG-AA palette from any user logo/PFP (`--logo-shape circle` if round). Dev/AI icons (`Antigravity`, `GitHub`, `Terminal`) MUST stay isolated to tech brands and never leak into healthcare/business renders.
-4. **3 `docu-studio` Paths (`references/audience-documentary-prompt.md`):**
-   - **Path A (Free Terminal):** `./docu paste` or `./docu make --template shad_ai_multiscreen --voice <file.m4a>`.
-   - **Path B (Reference Clone):** `./docu clone --ref <video.mp4>` -> register reusable template in `templates/registry.json`.
-   - **Path C (Bespoke Documentary):** User Logo/PFP + Brand + `.m4a`/Script -> 5–6+ min sunlit 3D/D3/mixed-media render.
+1. **1:1 Reference-Faithful Studio Craft:** Preserve the target template's authentic visual atmosphere — whether dark-glow obsidian OR bright-pastel / broadsheet aesthetics (never flatten dark references into beige slides). Require `font-variant-ligatures: none` on CLI `--flags`, keep static strings (`16:9`, `9:16`, `60 FPS`) out of numeric odometers, ban boxy subtitle bars and corner `01/02/03` clutter, and clamp captions inside `[beat.start, beat.end - 0.08s]`.
+2. **Audio-First Sync & Clean Master:** Generate voice / `faster-whisper` word timestamps FIRST, lock cuts and motion to speech, master strictly to **`-14 LUFS`**, and forbid procedural synth beeps/drones mid-sentence by default (`--bg-audio clean`).
+3. **Default `--no-branding` & Custom Logos:** Default faceless templates to `--no-branding` unless `--logo` is explicitly supplied; strip checkerboards into crisp alpha PNGs and isolate topic icons cleanly to the active niche.
+4. **Two Zero-Credit `docu-studio` v1.0 Workflows (`references/audience-documentary-prompt.md`):**
+   - **Workflow 1 (Zero-Credit Terminal):** `./docu make <name> --template ref_viral_faceless --voice <audio.m4a> --aspect 16:9 --no-branding --export-scenes` and `./docu paste`.
+   - **Workflow 2 (One-Time Custom Reference Setup):** Drop clips into `references/inbox/` -> `./docu ingest-ref` -> run Antigravity once to compile into `templates/registry.json` -> run forever from terminal at `0` credits.
 5. Lock `docs/VIDEO_BLUEPRINT.md` + `docs/edl.json` + `style_lock.json`, and wait for **`render`** confirmation before heavy encodes.
 
 ## Complete Production Pipeline Commands
@@ -73,4 +72,4 @@ python3 "$SKILL_DIR/scripts/make_qa_sheet.py" exports/final.mp4 --out exports/qa
 
 ## Mandatory Proof-of-Artifact Rule
 
-Never claim a video render, caption burn-in, or master succeeded from memory. Before finishing, inspect decoded PNG frames (`mean_luma >= 175/255` Light-Only check, motion delta `> 5.0`, zero subtitle overflow/clutter, zero dev-icon leakage into non-tech brands) and print real terminal proof: `ls -lh exports/*.mp4 exports/*.png`, `probe_media.py <final.mp4> --json` output (`yuv420p`, audio stream present), and exact `[PASS]` output (`exit 0`) from `make_qa_sheet.py`.
+Never claim a video render, caption burn-in, or master succeeded from memory. Before finishing, inspect decoded PNG frames (`1:1` reference aesthetic parity preserved, ligature-safe CLI `--flags`, zero flickering static text inside odometers, motion delta `> 5.0`, zero subtitle overflow/clutter) and print real terminal proof: `ls -lh exports/*.mp4 exports/*.png`, `probe_media.py <final.mp4> --json` output (`yuv420p`, audio stream present), and exact `[PASS]` output (`exit 0`) from `make_qa_sheet.py`.

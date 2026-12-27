@@ -1,22 +1,32 @@
 <div align="center">
 
+<br />
+
 # ANTIGRAVITY xHIGH SKILLS
 
-**Production-tested open-source cognitive router (`brain.md`), specialist agent skills, automated Playwright/FFmpeg quality gates, and loop-engineering workflows for Google Antigravity & Claude Code.**
+**Cognitive skill router (`brain.md`), specialist agent pillars, and Playwright/FFmpeg verification gates for Google Antigravity & Claude Code.**  
+Architect full-stack apps, agency web UIs, and 1:1 AutoAE-grade `16:9` / `9:16` videos alongside [`docu-studio`](https://github.com/shadullahpfp/docu-studio) — zero paid APIs, zero AI slop.
 
-Build high-fashion websites, editorial carousels, and sunlit 3D voice-synced documentaries alongside [`docu-studio`](https://github.com/shadullahpfp/docu-studio) — zero paid APIs, zero AI slop.
+<br />
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-111113.svg)](LICENSE)
-[![CI Hygiene & Gates](https://github.com/shadullahpfp/antigravity-xhigh-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/shadullahpfp/antigravity-xhigh-skills/actions/workflows/ci.yml)
-[![Core Pillars: 5](https://img.shields.io/badge/Core%20Skill%20Models-5-FF4D1A.svg)](brain.md)
-[![Router: brain.md](https://img.shields.io/badge/Cognitive%20Router-brain.md-1565D8.svg)](brain.md)
-[![Light-Editorial Gate >= 175](https://img.shields.io/badge/Luminance%20Gate-%E2%89%A5%20175%2F255-0D7A63.svg)](brain.md)
+[![MIT License](https://img.shields.io/badge/License-MIT-111113?style=flat-square&labelColor=FAF9F6)](LICENSE)
+[![CI Hygiene & Gates](https://img.shields.io/github/actions/workflow/status/shadullahpfp/antigravity-xhigh-skills/ci.yml?branch=main&label=CI&style=flat-square&color=FF4D1A&labelColor=FAF9F6)](.github/workflows/ci.yml)
+[![Core Skill Models: 5](https://img.shields.io/badge/Core%20Skill%20Models-5-111113?style=flat-square&labelColor=FAF9F6)](#brain-routing)
+[![Router: brain.md](https://img.shields.io/badge/Router-brain.md-6D28D9?style=flat-square&labelColor=FAF9F6)](brain.md)
+[![Zero AI Credits](https://img.shields.io/badge/Terminal%20Mode-Zero--Credit%20Ready-0D7A63?style=flat-square&labelColor=FAF9F6)](#workflows)
+
+<br />
+
+[Showcase](#showcase) · [Quick Install](#quick-install) · [Zero-Credit Workflows](#workflows) · [brain.md Routing](#brain-routing) · [Presets](#presets)
+
+<br />
 
 </div>
 
 ---
 
-## 30-Second Quickstart
+<a id="quick-install"></a>
+## 30-Second Quick Install
 
 **Option A — One-line remote install into any project workspace:**
 
@@ -24,7 +34,7 @@ Build high-fashion websites, editorial carousels, and sunlit 3D voice-synced doc
 curl -fsSL https://raw.githubusercontent.com/shadullahpfp/antigravity-xhigh-skills/main/install.sh | bash -s -- --target . --preset all
 ```
 
-**Option B — Clone & install locally (customizable presets & lean/xhigh modes):**
+**Option B — Clone & install locally (custom presets or `lean` / `xhigh` modes):**
 
 ```bash
 git clone https://github.com/shadullahpfp/antigravity-xhigh-skills.git
@@ -34,13 +44,14 @@ git clone https://github.com/shadullahpfp/antigravity-xhigh-skills.git
 ./antigravity-xhigh-skills/install.sh --mode lean --target /path/to/your-project
 ```
 
-Both commands copy [`brain.md`](brain.md) + your chosen skills into `.agents/skills/`, wire an idempotent marker block into `AGENTS.md`, and type **`start`** inside Antigravity or Claude Code to begin. Preview safely anytime with `./install.sh --dry-run` or remove cleanly with `--uninstall`.
+Installing writes [`brain.md`](brain.md), copies your selected skill pillars into `.agents/skills/`, updates `AGENTS.md` idempotently via bounded markers, and wires `start` onboarding. Preview safely anytime with `./install.sh --dry-run` or remove cleanly with `--uninstall`.
 
 ---
 
-## 1. Real Output: `SHAD.AI` Multi-Screen Template (`16:9` + `9:16`)
+<a id="showcase"></a>
+## Real Rendered Showcase (`16:9` + `9:16`)
 
-Rendered deterministically through code with **zero manual timeline editing**: real `faster-whisper` word-locked beats, sunlit Three.js clusters with alpha-cleaned tool logos, D3/CSS motion stages, `-14 LUFS` clean vocal mastering, and strict Light-Editorial luminance (`>= 175/255`).
+Deterministic HTML/CSS/Three.js renders synced syllable-by-syllable to recorded voice via `faster-whisper` and mastered to `-14 LUFS` — preserving authentic dark-glow horizons, glowing spotlight terminals (`font-variant-ligatures: none`), vintage broadsheets, magenta orbits, and crisp analytics UIs with `--no-branding` default.
 
 <div align="center">
 <table>
@@ -52,11 +63,11 @@ Rendered deterministically through code with **zero manual timeline editing**: r
   </thead>
   <tbody>
     <tr>
-      <td align="center">
-        <img src="docs/showcase/shad_ai_horizontal_16x9.gif" height="320" alt="SHAD.AI 16:9 Horizontal Light-Editorial Multi-Screen Showcase" />
+      <td align="center" valign="middle">
+        <img src="docs/showcase/demo_16x9.gif" height="320" alt="Zero-Credit 16:9 Faceless Reference Showcase" />
       </td>
-      <td align="center">
-        <img src="docs/showcase/shad_ai_vertical_9x16.gif" height="320" alt="SHAD.AI 9:16 Vertical Light-Editorial Reel Showcase" />
+      <td align="center" valign="middle">
+        <img src="docs/showcase/demo_9x16.gif" height="320" alt="Zero-Credit 9:16 Vertical Faceless Showcase" />
       </td>
     </tr>
   </tbody>
@@ -64,92 +75,65 @@ Rendered deterministically through code with **zero manual timeline editing**: r
 </div>
 
 <p align="center">
-  <img src="docs/showcase/shad_ai_dual_showcase.png" width="100%" alt="SHAD.AI 16:9 and 9:16 Light-Editorial Frame Composite" />
+  <img src="docs/showcase/frame_sheet.png" width="100%" alt="1:1 Reference Motion Suite — 60fps Verified AutoAE-Grade Frames" />
 </p>
 
-> **Verified Specs:** `1080p 60fps` (`1920x1080` & `1080x1920` native dual composition) · `-14 LUFS` voice master (`--bg-audio clean`, zero synthetic filler beeps) · **Light-Editorial Only (`min_luma >= 232.3/255` across showcase frames)** · Multi-medium engine (`20+` beats supporting `5–6+ min` documentaries).
+> **Verified Engine Discipline:** `-14 LUFS` voice-first broadcast audio (clean by default, zero procedural synth beeps) · `font-variant-ligatures: none` for `--flags` · static text (`16:9`, `9:16`, `60 FPS`, `$0.00`) locked outside rolling odometers · `--no-branding` default unless `--logo` is provided.
 
 ---
 
-## 2. Adapt to Any Business (Live Proof: `Medaviate`)
+<a id="workflows"></a>
+## Zero-Credit + One-Time Reference Workflows
 
-Drop your company logo and a voiceover/script — the exact same open-source stack strips backgrounds/checkerboards automatically, extracts your brand palette (**Royal Blue · Magenta · Crimson Red** below), **isolates niche assets** (zero developer icon leakage), and renders broadcast-grade client films:
+Paired directly with [`shadullahpfp/docu-studio`](https://github.com/shadullahpfp/docu-studio) v1.0:
 
-<p align="center">
-  <img src="docs/showcase/medaviate_business_demo.gif" width="85%" alt="Medaviate Business Adaptation Demo: 3D Globe to India Corridor Map to Cost Ledger to Brand Lockup" />
-</p>
-
-<p align="center">
-  <img src="docs/showcase/medaviate_business_frames.png" width="100%" alt="Medaviate 2x2 High-Res Verified Brand Adaptation Frames" />
-</p>
+| Path | Credits / Cost | Exact Commands & Workflow |
+| :--- | :--- | :--- |
+| **Workflow 1 — Zero-Credit Terminal Mode** | `$0` · Zero AI tokens | Run `./docu make demo --template ref_viral_faceless --voice audio.m4a --aspect 16:9 --no-branding --export-scenes` or `./docu paste demo --template ref_viral_faceless --aspect 9:16 --no-branding` directly in your terminal forever. |
+| **Workflow 2 — One-Time Custom Reference Setup** | Run once in Antigravity | Drop `.mp4`/`.mov` reference clips into `references/inbox/` -> run `./docu ingest-ref` -> paste [`audience-documentary-prompt.md`](neon-xhigh-media-video/references/audience-documentary-prompt.md) once to compile `1:1` modules into `templates/registry.json` -> run unlimited terminal exports at 0 credits. |
 
 ---
 
-## 3. Three Free Ways to Create With This Stack
+<a id="brain-routing"></a>
+## How `brain.md` Orchestrates Every Skill Model
 
-| Workflow | Cost / AI Credits | Exact Command or Entry Point | Best For |
-| :--- | :--- | :--- | :--- |
-| **Way 1 — Free Terminal Mode** | `$0` · Zero agent tokens | `./docu paste my_reel --template shad_ai_multiscreen --aspect 9:16 --fps 60` or `./docu make --template shad_ai_multiscreen --voice voice.m4a` | Unlimited daily Reels & YouTube guides straight from your shell via [`docu-studio`](https://github.com/shadullahpfp/docu-studio) |
-| **Way 2 — One-Time Reference Clone** | Run once in Antigravity | `./docu clone --ref video.mp4 --logo logo.png --voice voice.m4a` -> registers reusable preset in `templates/registry.json` | Reverse-engineering any competitor edit rhythm into your own reusable terminal template |
-| **Way 3 — Bespoke Brand Documentary** | Interactive Antigravity session | Paste [`audience-documentary-prompt.md`](neon-xhigh-media-video/references/audience-documentary-prompt.md) with Logo/PFP + Brand Name + `.m4a`/Script | Full client documentaries (`16:9` 5–6+ min or `9:16`) with automatic palette & niche asset adaptation |
+Repository root [`brain.md`](brain.md) classifies incoming tasks (`PLAN -> BUILD -> DETERMINISTIC GATE -> MULTIMODAL CRITIQUE -> COMMIT`) and prevents fast/free models from slipping into generic AI templates:
 
----
-
-## 4. How `brain.md` Orchestrates Every Skill Model
-
-Repository root [`brain.md`](brain.md) acts as the central operating system so fast/free (`lean`) and frontier (`xhigh`) models switch into the exact specialist mindset instead of generating flat boilerplate:
-
-```text
-User Request ('start' or task)
-  │
-  ▼
-[brain.md Cognitive Router] ──► Priority: Security -> Truth/Gates -> User Spec -> Visual Craft -> Speed
-  │
-  ├──► PLAN   (opus-xhigh-architect)      ──► Intake + docs/*.md + PLAN.md + ref_lock.py
-  ├──► BUILD  (engineer / web / design / video pillars)
-  ├──► GATE   (validate_skills.py + gate_check.py + visual_qa.mjs + probe_media.py + make_qa_sheet.py)
-  ├──► CRITIQUE (Multimodal PNG Inspection: WCAG AA, 0px overflow, Light-Only luma >= 175/255)
-  │
-  └──► PASS (Exit 0 + Inspected Visual Proof) ──► Conventional Commit
-```
-
-### Core Skill Models
-
-| Skill Model | Cognitive Domain | Enforced Quality Gate |
+| Skill Model | Domain & Responsibilities | Strict Verification Gate |
 | :--- | :--- | :--- |
 | [`opus-xhigh-architect`](opus-xhigh-architect/SKILL.md) | Universal `start` brain, `--mode lean\|xhigh` router, deep discovery (`INTAKE_*`), `repo_mapper.py` | `PLAN.md` + `spec_linter.py` exit `0` before code or renders |
-| [`agency-web-designer`](agency-web-designer/SKILL.md) | Brand tokens (`awesome-design-md`, `uipro`, `ref_lock.py`), anti-slop web UI, clean responsive layouts | `web_responsive_qa.mjs` (`1440x900`, `768x1024`, `390x844`), WCAG AA `>= 4.5:1`, `0px` overflow |
-| [`carbon-xhigh-engineer`](carbon-xhigh-engineer/SKILL.md) | APIs, auth/App Router middleware, `pkg_version_gate.mjs`, `clean_dev.sh`, security hardening | `loop_gate.py`, `security_audit.py`, `security_probe.sh` (`HTTP 401/403`), zero `TODO`s |
-| [`sonnet-xhigh-design-craft`](sonnet-xhigh-design-craft/SKILL.md) | `4:5` IG carousels (`2160x2700`), `9:16` safe covers, YouTube thumbnails, 8 visual presets, copy humanizer | `render_carousel.mjs`, `visual_qa.mjs` (SVG collision + WCAG check), `2x` PNG IHDR > 20KB |
-| [`neon-xhigh-media-video`](neon-xhigh-media-video/SKILL.md) | Raw edits, faceless reels, product launch films, YouTube docs, Hyperframes/Three.js/`docu-studio` | **Light-Only `>= 175/255`**, `-14 LUFS`, clean voice audio, beat-clamped captions, `make_qa_sheet.py` |
+| [`agency-web-designer`](agency-web-designer/SKILL.md) | Brand tokens (`awesome-design-md`, `uipro`, `ref_lock.py`), anti-slop web UI, multi-viewport layout | `web_responsive_qa.mjs` (`1440x900`, `768x1024`, `390x844`), WCAG AA `>= 4.5:1`, `0px` overflow |
+| [`carbon-xhigh-engineer`](carbon-xhigh-engineer/SKILL.md) | Full-stack APIs, auth/App Router middleware, `pkg_version_gate.mjs`, `clean_dev.sh`, security hardening | `loop_gate.py`, `security_audit.py`, `security_probe.sh` (`HTTP 401/403`), zero `TODO`s |
+| [`sonnet-xhigh-design-craft`](sonnet-xhigh-design-craft/SKILL.md) | `4:5` IG carousels (`2160x2700`), `9:16` safe covers, thumbnails, 8 visual presets, copy humanizer | `render_carousel.mjs`, `visual_qa.mjs` (SVG collision + WCAG audit), `2x` PNG `> 20KB` |
+| [`neon-xhigh-media-video`](neon-xhigh-media-video/SKILL.md) | Raw edits, faceless reels, product films, `docu-studio` `1:1` reference motion templates | 1:1 aesthetic parity, `-14 LUFS`, `font-variant-ligatures: none`, `--no-branding`, `make_qa_sheet.py` |
 
-### Installer Presets & Guardrail Tools
+---
 
-| Command | Behavior |
+<a id="presets"></a>
+## Installer Presets & Verification Gates
+
+| Command | Action |
 | :--- | :--- |
-| `./install.sh --target <dir> --preset all` | Installs `brain.md`, idempotent `AGENTS.md` router block, `START_PROMPT.md`, and all 5 pillars |
-| `./install.sh --target <dir> --preset video` | Minimal video studio install (`architect` + `engineer` + `neon-xhigh-media-video`) |
-| `./install.sh --target <dir> --preset web` | Web engineering install (`architect` + `engineer` + `agency-web-designer`) |
+| `./install.sh --target <dir> --preset all` | Installs `brain.md`, idempotent `AGENTS.md` block, `START_PROMPT.md`, and all 5 skill pillars |
+| `./install.sh --target <dir> --preset video` | Architecture + engineering + `neon-xhigh-media-video` bundle |
+| `./install.sh --target <dir> --preset web` | Architecture + engineering + `agency-web-designer` bundle |
 | `./install.sh --target <dir> --preset design` | Full web + graphic/carousel bundle (`web` + `sonnet-xhigh-design-craft`) |
-| `./install.sh --target <dir> --preset core` | Architecture + engineering pillars only |
-| `./install.sh --mode lean --target <dir>` | Limits active MCPs (`context7` + `chrome-devtools`) and syncs 7 lightweight ecosystem repos (`GIT_LFS_SKIP_SMUDGE=1`) |
-| `./install.sh --target <dir> --uninstall` | Cleanly removes studio files and `AGENTS.md` marker block while preserving all user code |
+| `./install.sh --target <dir> --preset core` | `opus-xhigh-architect` + `carbon-xhigh-engineer` only |
+| `./install.sh --mode lean --target <dir>` | Limits active MCPs (`context7`, `chrome-devtools`) and syncs 7 lightweight repos (`GIT_LFS_SKIP_SMUDGE=1`) |
+| `./install.sh --target <dir> --uninstall` | Cleanly removes studio files and `AGENTS.md` marker block without touching user files |
 
 Run verification gates anytime locally or in CI:
 
 ```bash
 python3 scripts/validate_skills.py    # Checks SKILL.md YAML, token budgets & brain.md routing sync
-python3 scripts/gate_check.py         # Runs fast Phase 1 + Phase 2 + path/link/showcase gates
-python3 scripts/gate_check.py --all   # Full E2E stress suite (Playwright, Whisper, FFmpeg, sandbox install)
-python3 scripts/sync_ecosystem.py --mode lean --dry-run
+python3 scripts/gate_check.py         # Runs Phase 1 + Phase 2 + privacy/path/link/showcase gates
+python3 scripts/gate_check.py --all   # Full E2E suite (Playwright, Whisper, FFmpeg, sandbox lifecycle)
 ```
 
 ---
 
-## 5. Companion Engine, Video Walkthrough & Community
+## Companion Repo, Walkthrough & Governance
 
-- **Companion Rendering Engine:** [`shadullahpfp/docu-studio`](https://github.com/shadullahpfp/docu-studio) — includes the complete **Notion Setup Handbook & Print-Ready PDF Guide** inside `docu-studio/docs/` alongside `Three.js` 3D stages, `D3-Geo` maps, and `-14 LUFS` broadcast audio mastering.
-- **Full Video Walkthrough & Creator Updates:**
-  - YouTube: [@shad.ai-1](https://www.youtube.com/@shad.ai-1)
-  - Instagram: [@shad.ai_](https://www.instagram.com/shad.ai_/)
-- **Contributing & Governance:** See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CHANGELOG.md`](CHANGELOG.md), and the [MIT License](LICENSE).
+- **Video Generation Engine:** [`shadullahpfp/docu-studio`](https://github.com/shadullahpfp/docu-studio) (`setup.sh`, Notion & PDF Setup Guides, Three.js / GSAP / D3 motion suite)
+- **Creator Channels:** [YouTube (`@shad.ai-1`)](https://www.youtube.com/@shad.ai-1) · [Instagram (`@shad.ai_`)](https://www.instagram.com/shad.ai_/)
+- **Open-Source Governance:** [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CHANGELOG.md`](CHANGELOG.md) · [`LICENSE`](LICENSE) (MIT)

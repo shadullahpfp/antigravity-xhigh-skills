@@ -1,58 +1,72 @@
-# Copy-Paste Prompts for Google Antigravity (`neon-xhigh-media-video` + `docu-studio`)
+# Copy-Paste Prompts for Google Antigravity (`neon-xhigh-media-video` + `docu-studio` v1.0)
 
-Use these exact prompts inside **Google Antigravity** (with `antigravity-xhigh-skills` installed via `./install.sh`) paired with [`docu-studio`](https://github.com/shadullahpfp/docu-studio).
+Use these generic, fill-in-the-blank prompts inside **Google Antigravity** (backed by `antigravity-xhigh-skills`) paired with [`docu-studio`](https://github.com/shadullahpfp/docu-studio).
 
 ---
 
-## Prompt 1 — Build a Custom Brand-Adapted Light-Editorial Documentary
+## Prompt 1 — One-Time Custom Reference Setup (Run Forever at Zero Credits)
 
-Copy, fill in the `[BRACKETED]` fields, and paste directly into Antigravity:
+Drop any reference `.mp4`/`.mov` clips into `references/inbox/` inside `docu-studio`, run `./docu ingest-ref`, and paste this **one-time prompt** into Antigravity:
 
 ```text
 First read `brain.md` and resolve `neon-xhigh-media-video` (`.agents/skills/neon-xhigh-media-video/SKILL.md` or `./neon-xhigh-media-video/SKILL.md`).
 
-Build and render a real-time multi-frame documentary using `docu-studio` with these exact inputs:
-- Brand Name: [YOUR BRAND OR CHANNEL NAME]
-- Brand Tagline / Niche: [e.g. "Accredited Global Surgical Care" or "Open-Source DevTools"]
-- Logo or Profile Photo Path: [path/to/logo.png or circular PFP] (strip checkerboard/background automatically; pass --logo-shape circle if circular PFP)
-- Voiceover (.m4a/.mp3) OR Script (.txt): [path/to/voice.m4a OR paste script text]
-- Optional Custom Niche Icons Folder: [path/to/my_icons/ or omit]
-- Output Format: [16:9 60fps for YouTube OR 9:16 60fps for Instagram Reels/Shorts]
-
-Strict Non-Negotiable Quality Rules (enforce automatically):
-1. HARD LIGHT-ONLY VIDEO POLICY: Mean grayscale luminance MUST be >= 175/255 across EVERY rendered beat, 3D stage, card, quote, and outro. Zero dark-mode/black full-frame scenes.
-2. STRICT BRAND & NICHE ASSET ISOLATION: Extract palette tokens directly from the logo. NEVER allow dev/AI icons (Antigravity, GitHub, Terminal) inside healthcare, finance, or non-tech business builds.
-3. AUDIO-FIRST SYNC & CLEAN MASTER: Run `faster-whisper` word alignment (`--bg-audio clean` default — NO random procedural synth beeps or drones mid-speech), master strictly to `-14 LUFS`, and clamp every caption phrase inside `[beat.start, beat.end - 0.08s]` with zero boxy subtitle bars and zero `01/02/03` corner clutter.
-4. VERIFY BEFORE FINISHING: Run `make_qa_sheet.py` + `probe_media.py`, inspect decoded PNG frames for >= 9/10 editorial craft & non-zero motion delta, and print `ls -lh` on the exported `.mp4`.
+Inspect every extracted contact sheet inside `.artifacts/ref_study/strip_*.jpg` visually.
+Convert each reference clip into a parameterized, 1:1 visually faithful module inside `engine/mediums/ref_templates_exact.js`:
+1. ATMOSPHERE-FAITHFUL 1:1 CRAFT: Preserve the authentic dark-glow obsidian OR bright-pastel / broadsheet look, typography, borders, glow lighting, and camera timing of the reference clip. Never flatten dark scenes into generic beige slides.
+2. CLI & ODOMETER SAFETY: Enforce `font-variant-ligatures: none` (`font-feature-settings: "liga" 0, "clig" 0`) on all CLI flags (`--voice`, `--template`) and lock static text (`16:9`, `9:16`, `60 FPS`, `$0.00`) out of numeric odometers.
+3. ZERO BRANDING CLUTTER BY DEFAULT: Keep `show_branding=false` (`--no-branding` default) unless `--logo` is explicitly supplied.
+4. AUDIO-FIRST SYNC & CLEAN MASTER: Register the template inside `templates/registry.json`, keep `-14 LUFS` clean voice mastering (`faster-whisper` word alignment, zero mid-sentence synth beeps), verify both `16:9` and `9:16` preflight PNGs visually, and leave everything runnable forever from Terminal at 0 AI credits via `./docu make --template <template_id>`.
 ```
 
 ---
 
-## Prompt 2 — One-Time Reference Clone & Reusable Template Build
+## Prompt 2 — Bespoke Brand or Topic Video Render
 
-Turn ANY reference video's pacing, framing, and transitions into a reusable `templates/registry.json` preset you can re-run forever for free from terminal:
+Fill in the `[BRACKETED]` placeholders and paste into Antigravity when creating a custom video:
 
 ```text
-Read `brain.md` and `neon-xhigh-media-video/SKILL.md`.
-Run `./docu clone --ref [path/to/reference_video.mp4 OR URL] --logo [path/to/logo.png] --voice [path/to/voice.m4a] --aspect [16:9|9:16]` inside `docu-studio`:
-1. Reverse-engineer cut intervals (`median_cut_sec`), camera movements, and transition rhythm into a clean parameterized template registered inside `templates/registry.json` + `templates/extracted/<name>.json`.
-2. Enforce Light-Editorial surface parity (`mean_luma >= 175/255`), strict brand-logo adaptation, `-14 LUFS` clean voice mastering, and beat-clamped borderless captions.
-3. Print the reusable `./docu make --template <new_template_id>` command + inspect decoded PNG frames and `ls -lh` of the verification render before finishing.
+First read `brain.md` and resolve `neon-xhigh-media-video`.
+
+Generate and render a video using `docu-studio` with these exact inputs:
+- Project Name: [e.g. my_product_launch]
+- Template ID: [ref_viral_faceless OR <custom_template_id>]
+- Voiceover (.m4a/.mp3/.wav) OR Script (.txt): [path/to/voice.m4a OR paste script text]
+- Target Aspect & FPS: [16:9 60fps OR 9:16 60fps]
+- Branding Mode: [--no-branding (clean faceless default) OR --logo path/to/logo.png --name "YOUR BRAND"]
+- Optional Custom Niche Icons Folder: [path/to/my_icons/ or omit]
+
+Enforce strictly:
+1. Preserve 1:1 template aesthetic fidelity (dark-glow or bright pastel), `font-variant-ligatures: none` for any `--flags`, and zero static strings in rolling odometers.
+2. Sync every scene cut and kinetic overlay cleanly to `faster-whisper` word timestamps (`--bg-audio clean`, `-14 LUFS` stereo master) and clamp subtitles cleanly inside `[beat.start, beat.end - 0.08s]`.
+3. Inspect decoded PNG frames visually and print `ls -lh` + `ffprobe` / `make_qa_sheet.py` proof before finishing.
 ```
 
 ---
 
-## Prompt 3 — Zero-Credit Terminal Workflow (No Agent Tokens Needed)
+## Prompt 3 — Zero-Credit Terminal Workflows (0 AI Credits, Zero Agent Needed)
 
-Once your template or brand profile is ready, run unlimited videos directly in your shell via `docu-studio`:
+Once installed, generate unlimited videos directly in your shell:
 
 ```bash
-# Paste any script right in terminal and export on Light Multi-Screen template
-./docu paste my_video --template shad_ai_multiscreen --aspect 16:9 --fps 60
+# Horizontal 16:9 YouTube film from recorded .m4a voice + standalone scene_XX.mp4 exports
+./docu make my_youtube_video \
+  --template ref_viral_faceless \
+  --voice path/to/voice.m4a \
+  --aspect 16:9 \
+  --no-branding \
+  --export-scenes
 
-# Use your own recorded .m4a voiceover + brand logo with zero paid APIs
-./docu make my_brand_film --logo path/to/logo.png --name "My Brand" --voice path/to/voice.m4a --aspect 9:16 --fps 60
+# Vertical 9:16 Short / Reel from recorded .m4a voice
+./docu make my_viral_short \
+  --template ref_viral_faceless \
+  --voice path/to/voice.m4a \
+  --aspect 9:16 \
+  --no-branding
 
-# Hot-swap your real .m4a voice onto an existing project & auto re-sync all cuts
-./docu swap-voice my_brand_film path/to/new_voice.m4a --render --aspect 16:9
+# Paste script directly in Terminal (no recording required)
+./docu paste my_pasted_video \
+  --template ref_viral_faceless \
+  --aspect 16:9 \
+  --no-branding
 ```
